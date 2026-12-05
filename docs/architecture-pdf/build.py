@@ -376,7 +376,7 @@ pipe = [('Profile', 'opening hours, rush hours, orders per day, UPI share, cashi
 pipe_html = '<div class="pipe">' + '<span class="parr">→</span>'.join(f'<div><b>{t}</b><span>{d}</span></div>' for t, d in pipe) + '</div>'
 pages.append(page(9, 'Demo data', 'The five restaurants trade on their own', 'The demo data isn’t typed in or faked in SQL: a generator plays each restaurant’s day through the same engine the register uses. This is what a normal weekday is planned to look like.',
     small_multiples() + pipe_html + '''<div class="strip3">
-<div><b>35 days</b><span>of history per restaurant, about 20,000 sales in all; a full rebuild took under a minute on a laptop</span></div>
+<div><b>35 days</b><span>of history per restaurant, about 20,000 sales in all; rebuilding all five takes about 30 s on the live site</span></div>
 <div><b>Every 45 s</b><span>at most, when someone opens a register or the dashboard, each restaurant is played forward to now</span></div>
 <div><b>1.5% · 3% · 1.2%</b><span>of orders switch UPI to cash, get a discount, or are voided; refunds about 0.7%</span></div></div>''', 'spread'))
 
@@ -405,7 +405,7 @@ deploy = ['Code on GitHub, branch nextjs-neon', 'Pull request #1 for review', 'v
 dep_html = '<div class="lbl" style="margin:0 0 8px">HOW A CHANGE GOES LIVE</div><div class="pipe dep">' + '<span class="parr">→</span>'.join(f'<div><i>{i + 1}</i><span>{t}</span></div>' for i, t in enumerate(deploy)) + '</div>'
 gauges = [('Largest first load for a device', 1.4, 4.5, '1.4 MB', 'of the 4.5 MB a Vercel function may send'),
           ('Dashboard reply for 30 days', 0.08, 4.5, 'about 80 KB', 'of the same 4.5 MB'),
-          ('Rebuilding all five histories', 45, 300, 'about 45 s', 'on a laptop, of the 300 s it may run'),
+          ('Rebuilding all five histories', 30, 300, 'about 30 s', 'on the live site, of the 300 s it may run'),
           ('Demo history kept', 35, 42, '35 days', 'built; anything older than 42 days is pruned')]
 gauge_html = '<div><div class="lbl" style="margin:0 0 8px">LIMITS THE DESIGN STAYS INSIDE</div><div class="gauges">' + ''.join(f'<div><b>{t}</b><div class="bar"><i style="width:{max(v / m * 100, 1):.1f}%"></i></div><span><strong>{a}</strong> {o}</span></div>' for t, v, m, a, o in gauges) + '</div></div>'
 pages.append(page(12, 'Where it runs', 'Three places, one database engine', 'The same Postgres runs everywhere, so what passes on a laptop behaves the same in production.', env_html + '<div>' + dep_html + '</div>' + gauge_html, 'spread'))
@@ -422,12 +422,12 @@ pages.append(page(13, 'Safety', 'What is protected today, and what isn’t yet',
 flows9 = ['Laptop and keyboard: sample order, kitchen on another device, cash, receipt, close, export', 'Tablet and touch: basket and checkout stay reachable', 'Connection loss: saves refused plainly, a lost reply isn’t paid twice', 'Double clicks, two tabs racing, reload mid-sale', 'Amend a sent ticket, sold-out item, void, refund', 'Simulated UPI: pending never counts, late payment flagged', 'Menu import rejects bad files whole; exports are spreadsheet-safe', 'Register layout, focus, zoom to 200%, accessibility', 'Home and owner dashboard: filters, sections, phones, accessibility']
 pages.append(page(14, 'Quality checks', '194 automated checks, all passing', 'All run on this version before it goes live. The browser checks run on the real production build, at laptop, tablet and phone sizes.',
     f'<div class="split q grow"><div>{pyramid()}</div><div><div class="lbl">THE 9 BROWSER FLOWS · CHECKS IN EACH</div><ol class="flows">' + ''.join(f'<li><i>{k + 1}</i><span>{x}</span><em><u style="width:{n / 34 * 100:.0f}%"></u>{n}</em></li>' for k, (x, n) in enumerate(zip(flows9, [13, 4, 6, 6, 9, 4, 7, 34, 17]))) + '</ol><p class="small">Plus a colour-contrast check of every text colour pair, and a strict TypeScript check of the whole codebase.</p></div></div>' + '''<div class="strip3">
-<div><b>About 42 s</b><span>for all 100 browser checks on a laptop</span></div>
+<div><b>100 / 100 live</b><span>the same browser checks also pass against the live site, in a hidden test restaurant</span></div>
 <div><b>18 accessibility scans</b><span>axe with the WCAG 2.2 AA rules, on every screen and dialog: no violations</span></div>
 <div><b>6 screen set-ups</b><span>1366 and 1024 px wide, 390 and 360 px phones, 150% and 200% zoom</span></div></div>'''))
 
 # 15 numbers
-nums = [('5 + 1', 'restaurants: five to show, one hidden for tests', 'Scale'), ('33', 'actions in the engine', 'Engine'), ('15', 'tables per restaurant', 'Database'), ('2 s', 'from tap to the kitchen screen', 'Speed'), ('36 h', 'of recent rows on each device', 'Devices'), ('1.4 MB', 'largest first load (limit 4.5 MB)', 'Devices'), ('~20,000', 'demo sales over 35 days', 'Demo data'), ('0.5 s · 1.1 s', 'dashboard for today · 30 days, measured on a laptop', 'Speed'), ('42 days', 'of history kept, older is pruned', 'Demo data'), ('~8,300', 'lines of TypeScript in the app', 'Code'), ('~2,800', 'lines of tests and checks', 'Quality'), ('0', 'secrets in the repository', 'Safety')]
+nums = [('5 + 1', 'restaurants: five to show, one hidden for tests', 'Scale'), ('33', 'actions in the engine', 'Engine'), ('15', 'tables per restaurant', 'Database'), ('2 s', 'from tap to the kitchen screen', 'Speed'), ('36 h', 'of recent rows on each device', 'Devices'), ('1.4 MB', 'largest first load (limit 4.5 MB)', 'Devices'), ('~20,000', 'demo sales over 35 days', 'Demo data'), ('under 1 s', 'live dashboard reply, for today or for 30 days', 'Speed'), ('42 days', 'of history kept, older is pruned', 'Demo data'), ('~8,300', 'lines of TypeScript in the app', 'Code'), ('~2,800', 'lines of tests and checks', 'Quality'), ('0', 'secrets in the repository', 'Safety')]
 pages.append(page(15, 'Numbers to know', 'The system in twelve numbers', '', '<div class="nums grow">' + ''.join(f'<div><b>{a}</b><span>{b}</span><small>{c}</small></div>' for a, b, c in nums) + '</div>'))
 
 # 16 roadmap

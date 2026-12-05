@@ -235,9 +235,13 @@ await flow('3. Connection loss: saves are refused plainly, a lost reply is not p
   check('lost reply: the cashier is told it may not have saved', /NOT saved|reach the server/.test(await p.locator('dialog[open] .err').first().textContent()));
   await p.unroute('**/rpc/checkoutCash');
   await p.keyboard.press('Escape'); await closeDialog(p);
-  await p.getByTestId('storage-retry').click();
+  // Either the cashier chooses Check connection, or the 2-second sync gets there first: it brings in the sale that did
+  // save, the register starts a fresh cart, and that successful save clears the warning on its own.
+  const retry = p.getByTestId('storage-retry');
+  if (await retry.isVisible()) await retry.click({ timeout: 3000 }).catch(() => {});
   await p.getByText(/Last sale R1-000001/).waitFor({ timeout: 8000 });
-  check('Check connection shows the sale that did save ("Last sale R1-000001") and a fresh cart, so nobody charges twice', (await p.getByTestId('line-Vada Pav').count()) === 0);
+  await p.getByTestId('storage-banner').waitFor({ state: 'detached', timeout: 8000 });
+  check('after the lost reply the register shows the sale that did save ("Last sale R1-000001") and a fresh cart, so nobody charges twice', (await p.getByTestId('line-Vada Pav').count()) === 0);
   await p.reload();
   await p.getByTestId('search').waitFor();
   check('after the retry and a reload: exactly one sale and one tender', (await count(p, 'sales')) === 1 && (await count(p, 'tenders')) === 1, `sales ${await count(p, 'sales')}, tenders ${await count(p, 'tenders')}`);

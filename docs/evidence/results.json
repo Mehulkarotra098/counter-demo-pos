@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-05T17:23:22.352Z",
+  "ranAt": "2026-12-05T17:52:17.826Z",
   "browser": "Chromium (Playwright 1.65.2)",
   "passed": 100,
   "total": 100,
@@ -132,7 +132,7 @@
     },
     {
       "flow": "3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once",
-      "name": "Check connection shows the sale that did save (\"Last sale R1-000001\") and a fresh cart, so nobody charges twice",
+      "name": "after the lost reply the register shows the sale that did save (\"Last sale R1-000001\") and a fresh cart, so nobody charges twice",
       "ok": true,
       "detail": ""
     },
