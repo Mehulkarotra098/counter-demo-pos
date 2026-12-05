@@ -1,0 +1,7 @@
+# Not needed to build or run the app on Vercel: keeps every upload small.
+docs/
+scripts/
+.data/
+.env*
+!.env.example
+*.log
