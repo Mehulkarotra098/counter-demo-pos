@@ -1,14 +1,21 @@
-// Browser workflow checks from section 7 of the brief. Runs against the production build.
+// Browser workflow checks from section 7 of the brief, run against the production build and its server.
 // Usage: npm run build && npm run e2e   (needs Playwright's Chromium: npx playwright install chromium)
+//   Local: starts `next start` on a fresh, throwaway local Postgres (PGlite). Nothing touches Neon.
+//   Live:  E2E_URL=https://… npm run e2e  runs the same checks against a deployment. It RESETS that deployment's
+//          data many times (every new browser context starts from a clean demo), so only point it at a demo.
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4174;
-const URL_ = `http://localhost:${PORT}/`;
-const EV = new URL('../docs/evidence/', import.meta.url).pathname;
+const LIVE = process.env.E2E_URL ? process.env.E2E_URL.replace(/\/?$/, '/') : null;
+const URL_ = LIVE ?? `http://localhost:${PORT}/`;
+const EV = fileURLToPath(new URL('../docs/evidence/', import.meta.url));
 mkdirSync(EV, { recursive: true });
 
 const results = [];
@@ -17,11 +24,29 @@ const check = (name, ok, detail = '') => { results.push({ flow: current, name, o
 const visible = (loc, timeout = 5000) => loc.first().waitFor({ timeout }).then(() => true, () => false);
 const shot = (page, name) => page.screenshot({ path: `${EV}${name}.png` });
 
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-for (let i = 0; i < 50; i++) { try { if ((await fetch(URL_)).ok) break; } catch { /* wait */ } await sleep(200); }
+const server = LIVE ? null : spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', String(PORT)], {
+  stdio: 'ignore',
+  // Empty DATABASE_URL: the server uses a throwaway local Postgres instead of Neon.
+  env: { ...process.env, DATABASE_URL: '', POSTGRES_URL: '', COUNTER_PGLITE_DIR: join(mkdtempSync(join(tmpdir(), 'counter-e2e-')), 'pg') },
+});
+for (let i = 0; i < 150; i++) { try { if ((await fetch(`${URL_}api/health`)).ok) break; } catch { /* wait */ } await sleep(200); }
+console.log(`Testing ${URL_}${LIVE ? ' (live deployment)' : ' (local production build, throwaway database)'}`);
+
+/** Server-side truth: every table as the server holds it (the browser's copy is not trusted for counting). */
+async function snapshot() {
+  const r = await fetch(`${URL_}api/sync?since=0`, { cache: 'no-store' });
+  return (await r.json()).sync.rows;
+}
+/** Back to a clean demo (sample menu, no shift) on the server: what a brand-new browser profile used to be. */
+async function resetServer() {
+  const r = await fetch(`${URL_}api/rpc/resetDemo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args: ['clean'] }) });
+  if (!(await r.json()).ok) throw new Error('reset failed');
+}
 
 const browser = await chromium.launch();
-async function newCtx(opts = {}) {
+/** A new device. By default it starts the demo from clean; `fresh: false` joins the data as it is (a second device). */
+async function newCtx({ fresh = true, ...opts } = {}) {
+  if (fresh) await resetServer();
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, acceptDownloads: true, ...opts });
   await ctx.addInitScript(() => { window.__prints = 0; window.print = () => { window.__prints++; }; });
   return ctx;
@@ -33,16 +58,16 @@ async function open(ctx, hash = '#/register') {
   await p.goto(URL_ + hash);
   return p;
 }
-/** Counts rows in an IndexedDB store, straight from the browser (no app code involved). */
-const count = (page, store, filter) => page.evaluate(([store, filter]) => new Promise((res, rej) => {
-  const req = indexedDB.open('counter-demo');
-  req.onsuccess = () => {
-    const all = req.result.transaction(store).objectStore(store).getAll();
-    all.onsuccess = () => { const rows = all.result; res(filter ? rows.filter((r) => Object.entries(filter).every(([k, v]) => r[k] === v)).length : rows.length); req.result.close(); };
-    all.onerror = () => rej(all.error);
-  };
-  req.onerror = () => rej(req.error);
-}), [store, filter ?? null]);
+/** Counts rows of a table on the server (no app code involved). */
+const count = async (_page, store, filter) => {
+  const rows = (await snapshot())[store] ?? [];
+  return filter ? rows.filter((r) => Object.entries(filter).every(([k, v]) => r[k] === v)).length : rows.length;
+};
+async function until(fn, timeout = 8000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (await fn()) return true; await sleep(150); }
+  throw new Error('timed out waiting for the server');
+}
 async function openShift(p, float = '2000') {
   await p.getByTestId('float-input').fill(float);
   await p.getByTestId('open-shift').click();
@@ -61,7 +86,7 @@ async function sendKitchen(p) {
   await p.waitForFunction(() => !document.querySelector('[data-testid="send-kitchen"]')?.hasAttribute('disabled'));
   const before = await count(p, 'tickets');
   await p.keyboard.press('Control+Enter');
-  await p.waitForFunction(async (b) => (await new Promise((res) => { const r = indexedDB.open('counter-demo'); r.onsuccess = () => { const q = r.result.transaction('tickets').objectStore('tickets').count(); q.onsuccess = () => { res(q.result); r.result.close(); }; }; })) > b, before);
+  await until(async () => (await count(p, 'tickets')) > before);
 }
 async function ringFixture(p) {
   await search(p, 'chai'); await inBasket(p, 'Chai'); await search(p, 'chai');
@@ -97,20 +122,21 @@ async function flow(name, fn) {
   console.log(`  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }
 
-// 1 ─ The sample order on a laptop with the keyboard, kitchen in a second tab, receipts, close and export.
-await flow('1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export', async () => {
+// 1 ─ The sample order on a laptop with the keyboard, kitchen on a second device, receipts, close and export.
+await flow('1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export', async () => {
   const ctx = await newCtx();
   const p = await open(ctx);
   await openShift(p);
-  const kitchen = await open(ctx, '#/kitchen');
+  const kctx = await newCtx({ fresh: false, viewport: { width: 1024, height: 768 }, hasTouch: true });
+  const kitchen = await open(kctx, '#/kitchen');
   await kitchen.getByTestId('kitchen').waitFor();
   await p.bringToFront();
   await ringFixture(p);
   check('basket total is ₹430.50', (await p.getByTestId('basket-total').textContent()) === '₹430.50');
   await shot(p, '01-register-fixture');
   await sendKitchen(p);
-  await kitchen.getByText('Cut in half').waitFor({ timeout: 5000 });
-  check('kitchen tab shows the tickets live, without reload', true);
+  await kitchen.getByText('Cut in half').waitFor({ timeout: 8000 });
+  check('kitchen on a second device shows the tickets live, without reload', true);
   check('exactly one KOT per station (2 tickets)', (await count(p, 'tickets')) === 2);
   await shot(kitchen, '02-kitchen-new-tickets');
   await review(p);
@@ -149,6 +175,7 @@ await flow('1. Laptop 1366×768, keyboard: sample order → kitchen → cash →
   const saleRows = txCsv.split('\r\n').filter((l) => l.includes(',sale,'));
   check('transactions CSV has the one sale for 430.50', saleRows.length === 1 && saleRows[0].includes(',430.50,'));
   check('no page errors', p.__errors.length === 0 && kitchen.__errors.length === 0, [...p.__errors, ...kitchen.__errors].join(' | '));
+  await kctx.close();
   await ctx.close();
 });
 
@@ -174,27 +201,41 @@ await flow('2. Tablet 1024×768, touch: basket and checkout stay reachable', asy
   await ctx.close();
 });
 
-// 3 ─ Offline after the app was warmed.
-await flow('3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect', async () => {
+// 3 ─ Losing the connection: nothing half-saved, nothing doubled.
+await flow('3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once', async () => {
   const ctx = await newCtx();
   const p = await open(ctx);
-  await p.getByText('Offline-ready').waitFor({ timeout: 20000 });
-  check('app reports offline-ready only after caching finished', true);
   await openShift(p);
   await search(p, 'vp'); await inBasket(p, 'Vada Pav');
   await ctx.setOffline(true);
-  await p.reload();
-  await p.getByTestId('line-Vada Pav').waitFor({ timeout: 10000 });
-  check('offline reload: app shell loads from cache and the open cart is restored', true);
-  check('fonts available offline', await p.evaluate(() => document.fonts.check('600 16px "Instrument Sans"')));
-  await payCash(p, '50');
-  await p.reload();
-  await p.getByTestId('search').waitFor();
-  check('after second offline reload the sale is still there, once', (await count(p, 'sales')) === 1);
+  await p.getByTestId('offline-note').waitFor({ timeout: 10000 });
+  check('offline: the register says the server is unreachable', true);
+  await p.getByTestId('search').fill('chai'); await p.getByTestId('search').press('Enter');
+  await p.getByTestId('storage-banner').waitFor();
+  check('offline: adding an item says it was NOT saved and pauses payment', /NOT saved/.test(await p.getByTestId('storage-banner').textContent()) && (await p.getByTestId('review-payment').isDisabled()) && !(await p.getByTestId('line-Chai').count()));
   await ctx.setOffline(false);
+  await p.getByTestId('storage-retry').click();
+  await p.getByTestId('storage-banner').waitFor({ state: 'detached' });
+  check('back online: Check connection clears the warning and the cart is intact', (await p.getByTestId('line-Vada Pav').count()) === 1);
+  // The reply to "Complete" is lost after the server saved the sale: the retry must not record a second one.
+  await review(p);
+  await p.getByRole('button', { name: 'Exact' }).click();
+  let dropped = 0;
+  await p.route('**/api/rpc/checkoutCash', async (route) => {
+    if (dropped++ === 0) { await route.fetch(); await route.abort('connectionreset'); } else await route.continue();
+  });
+  await p.getByTestId('complete-cash').click();
+  await until(async () => (await count(p, 'sales')) === 1);
+  await p.locator('dialog[open] .err').first().waitFor();
+  check('lost reply: the cashier is told it may not have saved', /NOT saved|reach the server/.test(await p.locator('dialog[open] .err').first().textContent()));
+  await p.unroute('**/api/rpc/checkoutCash');
+  await p.keyboard.press('Escape'); await closeDialog(p);
+  await p.getByTestId('storage-retry').click();
+  await p.getByText(/Last sale R1-000001/).waitFor({ timeout: 8000 });
+  check('Check connection shows the sale that did save ("Last sale R1-000001") and a fresh cart, so nobody charges twice', (await p.getByTestId('line-Vada Pav').count()) === 0);
   await p.reload();
   await p.getByTestId('search').waitFor();
-  check('back online: same single sale, nothing duplicated', (await count(p, 'sales')) === 1 && (await count(p, 'tenders')) === 1);
+  check('after the retry and a reload: exactly one sale and one tender', (await count(p, 'sales')) === 1 && (await count(p, 'tenders')) === 1, `sales ${await count(p, 'sales')}, tenders ${await count(p, 'tenders')}`);
   await ctx.close();
 });
 
@@ -212,13 +253,14 @@ await flow('4. Double click, two tabs racing, and reload between commit and conf
   check('double click: one sale, one tender', (await count(a, 'sales')) === 1 && (await count(a, 'tenders')) === 1);
   await a.getByTestId('new-order').click(); await closeDialog(a);
   await search(a, 'mc'); await inBasket(a, 'Masala Chai');
-  const b = await open(ctx);
+  const bctx = await newCtx({ fresh: false });
+  const b = await open(bctx);
   await b.getByTestId('line-Masala Chai').waitFor();
   for (const pg of [a, b]) { await pg.bringToFront(); await review(pg); await pg.getByRole('button', { name: 'Exact' }).click(); }
   await Promise.all([a.getByTestId('complete-cash').click(), b.getByTestId('complete-cash').click()]);
   await sleep(800);
-  check('two tabs completing the same order: still one sale for it', (await count(a, 'sales')) === 2 && (await count(a, 'tenders', { status: 'confirmed' })) === 2);
-  await b.close();
+  check('two devices completing the same order: still one sale for it', (await count(a, 'sales')) === 2 && (await count(a, 'tenders', { status: 'confirmed' })) === 2);
+  await bctx.close();
   await a.goto(URL_ + '#/register'); await a.reload();
   await a.evaluate(() => { localStorage.setItem('counter.testHooks', '1'); localStorage.setItem('counter.pauseAfterCommit', '1'); });
   await search(a, 'bmt'); await inBasket(a, 'Bombay Masala Toast');
@@ -371,12 +413,12 @@ await flow('7. Menu import rejects bad files without partial writes; exports are
   await p.getByTestId('orders-search').fill('zzz');
   check('orders empty state', await visible(p.getByText('No orders match.')));
   await ctx.close();
-  const blocked = await newCtx();
-  await blocked.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); });
+  const blocked = await newCtx({ fresh: false });
+  await blocked.route('**/api/sync**', (r) => r.abort());
   const bp = await open(blocked);
-  await bp.getByText("Counter can't save on this device").waitFor({ timeout: 8000 });
-  check('blocked storage shows a clear message instead of a broken register', true);
-  await shot(bp, '14-storage-blocked');
+  await bp.getByText("Can't reach the Counter server").waitFor({ timeout: 8000 });
+  check('no server connection shows a clear message instead of a broken register', true);
+  await shot(bp, '14-server-unreachable');
   await blocked.close();
 });
 
@@ -530,7 +572,7 @@ await flow('8. Redesigned register: layout, targets, focus, held order, print tr
 });
 
 await browser.close();
-server.kill();
+server?.kill();
 const passed = results.filter((r) => r.ok).length;
 writeFileSync(new URL('../docs/evidence/results.json', import.meta.url), JSON.stringify({ ranAt: new Date().toISOString(), browser: `Chromium (Playwright ${createRequire(import.meta.url)('playwright/package.json').version})`, passed, total: results.length, results }, null, 2));
 console.log(`\n${passed}/${results.length} checks passed`);

@@ -1,7 +1,7 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../../client/live';
 import { useSyncExternalStore } from 'react';
 import { getDb } from '../../db/db';
-import { recordPrint, type Ctx } from '../../db/repo';
+import { recordPrint, type Ctx } from '../../client/api';
 import { formatDateTime } from '../../domain/businessDate';
 import { formatINR } from '../../domain/money';
 import type { Refund, Sale, Tender } from '../../domain/types';

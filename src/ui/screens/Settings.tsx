@@ -1,20 +1,22 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../../client/live';
 import { useEffect, useState } from 'react';
 import { download } from '../../db/exports';
-import * as R from '../../db/repo';
+import * as R from '../../client/api';
 import { formatDateTime } from '../../domain/businessDate';
 import { Dialog } from '../components/ui';
-import { errorText, statusStore, toast, useStatus } from '../store';
+import { errorText, toast, useStatus } from '../store';
 
 export function SettingsScreen() {
   const settings = useLiveQuery(() => R.getSettings(), []);
   const reg = useLiveQuery(() => R.getRegister(), []);
   const status = useStatus();
-  const [estimate, setEstimate] = useState<{ usage?: number; quota?: number } | null>(null);
+  const [health, setHealth] = useState<{ ok: boolean; database?: string; ms?: number } | null>(null);
   const [exportedAt, setExportedAt] = useState<string | null>(() => { try { return localStorage.getItem('counter.lastExport'); } catch { return null; } });
   const [reset, setReset] = useState<null | 'clean' | 'example'>(null);
   const [restore, setRestore] = useState<null | { name: string; backup: R.Backup }>(null);
-  useEffect(() => { navigator.storage?.estimate?.().then(setEstimate).catch(() => setEstimate(null)); }, []);
+  useEffect(() => {
+    fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then(setHealth).catch(() => setHealth({ ok: false }));
+  }, []);
   if (!settings) return <div className="page" aria-busy="true" />;
   const save = (p: Partial<R.Settings>) => R.saveSettings(p).catch((e) => toast(errorText(e), 'bad'));
   const exportBackup = async () => {
@@ -24,23 +26,14 @@ export function SettingsScreen() {
     setExportedAt(at);
     try { localStorage.setItem('counter.lastExport', at); } catch { /* reminder only */ }
   };
-  const persist = async () => {
-    if (!navigator.storage?.persist) { toast('This browser does not support persistent storage. Export backups regularly.', 'warn'); return; }
-    try {
-      const granted = await navigator.storage.persist();
-      statusStore.set({ persisted: granted });
-      toast(granted ? 'The browser will keep this data unless you clear it yourself.' : 'The browser said no. Data may be cleared if the device runs low on space, so export backups.', granted ? undefined : 'warn');
-    } catch (e) { toast(errorText(e), 'bad'); }
-  };
-  const mb = (b?: number) => (b === undefined ? '?' : `${(b / 1048576).toFixed(1)} MB`);
   return (
     <div className="page">
-      <div className="page-h"><div><h1>Settings</h1><p className="sub">This demo stores everything in this browser profile. A different browser or a cleared browser starts empty until you restore a backup.</p></div></div>
+      <div className="page-h"><div><h1>Settings</h1><p className="sub">Everything is saved on the server (Neon Postgres). Every phone, tablet or laptop that opens this address sees the same orders, kitchen queue and shift.</p></div></div>
       <div className="close-grid">
         <div className="stack">
           <section className="card stack">
             <h2 className="sec-title">This register</h2>
-            <dl className="kv"><dt>Outlet</dt><dd>{reg?.outletName}</dd><dt>Register</dt><dd>{reg?.label}</dd><dt>Internal ID</dt><dd style={{ fontSize: 12 }}>{reg?.registerId}</dd><dt>Scope</dt><dd>One outlet, one billing register</dd></dl>
+            <dl className="kv"><dt>Outlet</dt><dd>{reg?.outletName}</dd><dt>Register</dt><dd>{reg?.label}</dd><dt>Internal ID</dt><dd style={{ fontSize: 12 }}>{reg?.registerId}</dd><dt>Scope</dt><dd>One outlet, one billing register. Any number of devices can open it: they share the same register and cart, and any of them can show the kitchen queue.</dd></dl>
           </section>
           <section className="card stack">
             <h2 className="sec-title">Receipts and display</h2>
@@ -57,16 +50,14 @@ export function SettingsScreen() {
         </div>
         <div className="stack">
           <section className="card stack">
-            <h2 className="sec-title">Storage and backup</h2>
+            <h2 className="sec-title">Server and backup</h2>
             <dl className="kv">
-              <dt>Offline app</dt><dd>{status.swState === 'ready' ? 'Cached, works offline' : status.swState === 'installing' ? 'Caching…' : status.swState === 'unsupported' ? 'Not available here' : 'Caching failed'}</dd>
-              <dt>Persistent storage</dt><dd>{status.persisted === null ? 'Not requested' : status.persisted ? 'Granted' : 'Not granted'}</dd>
-              <dt>Used</dt><dd>{estimate ? `${mb(estimate.usage)} of ${mb(estimate.quota)}` : 'Unknown'}</dd>
-              <dt>Last backup export</dt><dd>{exportedAt ? formatDateTime(exportedAt) : 'Never'}</dd>
+              <dt>Database</dt><dd data-testid="db-health">{health === null ? 'Checking…' : health.ok ? `${health.database}, reachable (${health.ms} ms)` : 'Not reachable right now'}</dd>
+              <dt>This device</dt><dd>{status.connection === 'live' ? 'Live: changes from other devices arrive within about 2 seconds' : status.connection === 'paused' ? 'Paused after 30 idle minutes: tap anywhere to resume' : status.connection === 'retrying' ? 'Reconnecting…' : 'Connecting…'}</dd>
+              <dt>Last backup export</dt><dd>{exportedAt ? `${formatDateTime(exportedAt)} (from this device)` : 'Never, from this device'}</dd>
             </dl>
             {status.storageError && <div className="banner bad" role="alert">{status.storageError}</div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button className="btn" onClick={persist} data-testid="persist">Ask the browser to keep this data</button>
               <button className="btn" onClick={exportBackup} data-testid="export-backup">Export backup (JSON)</button>
               <label className="btn">Restore a backup
                 <input type="file" accept="application/json,.json" className="sr" data-testid="restore-file" onChange={async (e) => {
@@ -76,7 +67,7 @@ export function SettingsScreen() {
                 }} />
               </label>
             </div>
-            {status.needRefresh && <div className="banner warn">A new version is ready. <button className="btn" onClick={() => status.updateSW?.(true)}>Reload when quiet</button></div>}
+            <p className="hint">The backup is a JSON file of every table on the server. Restoring one replaces the data for every device using this demo.</p>
           </section>
           <section className="card stack">
             <h2 className="sec-title">Shift close policy</h2>
@@ -93,7 +84,7 @@ export function SettingsScreen() {
               <button className="btn" onClick={() => setReset('clean')} data-testid="reset-clean">Start clean</button>
               <button className="btn" onClick={() => setReset('example')} data-testid="reset-example">Load example day</button>
             </div>
-            <p className="hint">Both erase every order, sale and shift on this device. You'll be asked to export a backup first.</p>
+            <p className="hint">Both erase every order, sale and shift on the server, for every device using this demo. You'll be asked to export a backup first.</p>
           </section>
         </div>
       </div>
@@ -103,7 +94,7 @@ export function SettingsScreen() {
   );
 }
 
-/** Shows what a backup holds before anything on this device is replaced. */
+/** Shows what a backup holds before anything on the server is replaced. */
 function RestoreDialog({ file, backup, onExport, onClose }: { file: string; backup: R.Backup; onExport: () => Promise<void>; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const n = (t: string) => backup.data[t]?.length ?? 0;
@@ -115,10 +106,10 @@ function RestoreDialog({ file, backup, onExport, onClose }: { file: string; back
   return (
     <Dialog title="Restore this backup?" description={`${file} · exported ${formatDateTime(backup.exportedAt)}`} onClose={onClose} footer={<>
       <button type="button" className="btn" onClick={onClose}>Cancel</button>
-      <button type="button" className="btn danger-solid" disabled={busy} onClick={go} data-testid="restore-confirm">{busy ? 'Restoring…' : 'Replace data on this device'}</button>
+      <button type="button" className="btn danger-solid" disabled={busy} onClick={go} data-testid="restore-confirm">{busy ? 'Restoring…' : 'Replace all data'}</button>
     </>}>
       <dl className="kv"><dt>Orders</dt><dd>{n('orders')}</dd><dt>Sales</dt><dd>{n('sales')}</dd><dt>Refunds</dt><dd>{n('refunds')}</dd><dt>Shifts</dt><dd>{n('shifts')}</dd><dt>Menu items</dt><dd>{n('menu')}</dd></dl>
-      <div className="banner warn"><span>Everything on this device is replaced by the backup. Export a backup of the current data first if you may need it.</span><button type="button" className="btn sm" onClick={() => void onExport()}>Export current data</button></div>
+      <div className="banner warn"><span>Everything on the server is replaced by the backup, for every device using this demo. Export a backup of the current data first if you may need it.</span><button type="button" className="btn sm" onClick={() => void onExport()}>Export current data</button></div>
     </Dialog>
   );
 }
@@ -132,12 +123,12 @@ function ResetDialog({ mode, onExport, exported, onClose }: { mode: 'clean' | 'e
     catch (e) { toast(errorText(e), 'bad'); setBusy(false); }
   };
   return (
-    <Dialog title={mode === 'clean' ? 'Start clean?' : 'Load the example day?'} description="This erases all orders, sales, shifts and kitchen tickets on this device." onClose={onClose} footer={<>
+    <Dialog title={mode === 'clean' ? 'Start clean?' : 'Load the example day?'} description="This erases all orders, sales, shifts and kitchen tickets on the server, for every device using this demo." onClose={onClose} footer={<>
       <button className="btn" onClick={onClose}>Cancel</button>
       <button className="btn danger-solid" disabled={typed !== 'RESET' || busy} onClick={go} data-testid="reset-confirm">{busy ? 'Resetting…' : 'Erase and continue'}</button>
     </>}>
       <div className="stack">
-        <div className={`banner ${exported ? 'ok' : 'warn'}`}>{exported ? 'A backup was exported on this device.' : 'You have not exported a backup yet.'} <button className="btn" onClick={() => void onExport()}>Export backup now</button></div>
+        <div className={`banner ${exported ? 'ok' : 'warn'}`}>{exported ? 'A backup was exported from this device.' : 'You have not exported a backup from this device yet.'} <button className="btn" onClick={() => void onExport()}>Export backup now</button></div>
         <label className="field"><span>Type RESET to confirm</span><input className="input" value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} data-autofocus data-testid="reset-type" /></label>
       </div>
     </Dialog>

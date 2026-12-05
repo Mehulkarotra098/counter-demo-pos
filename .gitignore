@@ -3,3 +3,11 @@ dist
 dev-dist
 *.log
 dist-artifact/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.data/
+.vercel
+.env*
+!.env.example

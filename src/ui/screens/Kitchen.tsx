@@ -1,7 +1,7 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../../client/live';
 import { useEffect, useState } from 'react';
 import { getDb } from '../../db/db';
-import * as R from '../../db/repo';
+import * as R from '../../client/api';
 import { formatTime } from '../../domain/businessDate';
 import type { KitchenTicket, Station, TicketStatus } from '../../domain/types';
 import { Icon } from '../components/icons';
@@ -9,7 +9,7 @@ import { errorText, toast, useActor } from '../store';
 
 const KIND_LABEL: Record<KitchenTicket['kind'], string> = { new: '', addition: 'ADDED TO', cancellation: 'CANCEL FROM', void: 'VOID: STOP' };
 
-/** Kitchen queue for the same browser profile. Open it in a second tab or a second window. */
+/** Kitchen queue. Open it on any device (a kitchen tablet, a phone, a second window): tickets arrive live from the server. */
 export function KitchenScreen() {
   const [station, setStation] = useState<'all' | Station>(() => {
     try { return (localStorage.getItem('counter.kitchenStation') as 'all' | Station) || 'all'; } catch { return 'all'; }
@@ -32,7 +32,7 @@ export function KitchenScreen() {
         <div className="seg" role="group" aria-label="Station">
           {(['all', 'food', 'drinks'] as const).map((s) => <button type="button" key={s} aria-pressed={station === s} onClick={() => pick(s)}>{s === 'all' ? 'Both stations' : s === 'food' ? 'Food' : 'Drinks'}</button>)}
         </div>
-        <span className="pill" data-testid="kitchen-scope" title="Tickets arrive from registers open in this same browser profile. A second tablet needs the pilot's local connection, which is not built yet.">Same browser only: tickets from registers on this device</span>
+        <span className="pill" data-testid="kitchen-scope" title="Tickets come from the server, so this screen can be on its own tablet or phone. New tickets and changes appear within about 2 seconds.">Live from the server: any device can show this queue</span>
         <div className="legend"><span className="pill ok">Under 8 min</span><span className="pill warn">8 to 12 min</span><span className="pill bad">Over 12 min</span></div>
       </div>
       <div className={`kcols ${cols.length === 1 ? 'one' : ''}`}>

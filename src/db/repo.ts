@@ -1,4 +1,8 @@
-import Dexie from 'dexie';
+/**
+ * The engine: every rule about orders, the kitchen, payment, refunds and the shift close. On the server it runs
+ * against Neon Postgres (src/server/pgdb.ts), one request = one all-or-nothing transaction. In the browser only its
+ * read helpers run, against the live mirror; writes go to the server through src/client/api.ts.
+ */
 import { businessDate, formatTime } from '../domain/businessDate';
 import { DEMO_MANAGER_PIN } from '../domain/demo';
 import { guessMapping, parseCsv, previewMenuImport } from '../domain/csv';
@@ -11,7 +15,7 @@ import type {
   Actor, AuditEvent, Discount, Issue, KitchenTicket, MenuItem, MerchantRecord, Order, OrderType, PrintRequest, Refund, Sale, Shift,
   ShiftCloseSnapshot, ShiftSummary, StatusCheckResult, Station, Tender, TicketStatus,
 } from '../domain/types';
-import sampleMenuCsv from '../data/sample-menu.csv?raw';
+import { SAMPLE_MENU_CSV as sampleMenuCsv } from '../data/sampleMenu';
 import { getDb, LEDGER_TABLES } from './db';
 
 export interface Ctx {
@@ -35,7 +39,8 @@ export const DEFAULT_SETTINGS: Settings = { receiptWidth: 80, density: 'roomy', 
 
 /**
  * Manager approval, checked here in the engine so no screen can skip it. A manager approves as themselves;
- * anyone else needs the (demo) manager PIN. Roles are still a simulation in this browser-only demo.
+ * anyone else needs the (demo) manager PIN. This runs on the server, but roles are still a simulation: there are no
+ * accounts yet, so the role is whatever the device says it is.
  */
 function requireApproval(ctx: Ctx, managerPin: string | undefined) {
   if (ctx.actor.role === 'manager') return;
@@ -883,5 +888,5 @@ export async function resetDemo(mode: 'clean' | 'example') {
 
 export function isQuotaError(e: unknown) {
   const err = e as { name?: string; inner?: { name?: string } };
-  return err?.name === 'QuotaExceededError' || err?.inner?.name === 'QuotaExceededError' || (e instanceof Dexie.DexieError && /quota/i.test(e.message));
+  return err?.name === 'QuotaExceededError' || err?.inner?.name === 'QuotaExceededError';
 }

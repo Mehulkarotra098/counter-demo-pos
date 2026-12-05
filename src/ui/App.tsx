@@ -1,7 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../client/live';
 import { useEffect, useState } from 'react';
+import { startSync } from '../client/mirror';
 import { getDb } from '../db/db';
-import * as R from '../db/repo';
+import * as R from '../client/api';
 import { formatTime } from '../domain/businessDate';
 import { formatINR } from '../domain/money';
 import { Icon, Logo, type IconName } from './components/icons';
@@ -13,7 +14,7 @@ import { MenuScreen } from './screens/Menu';
 import { OrdersScreen } from './screens/Orders';
 import { RegisterScreen } from './screens/Register';
 import { SettingsScreen } from './screens/Settings';
-import { PEOPLE, setRole, statusStore, useActor, useStatus } from './store';
+import { PEOPLE, setRole, useActor, useStatus } from './store';
 
 const ROUTES = ['register', 'orders', 'kitchen', 'close', 'menu', 'settings'] as const;
 type Route = (typeof ROUTES)[number];
@@ -33,17 +34,15 @@ export function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   useEffect(() => {
-    R.ensureSetup().then(() => setReady('ok')).catch((e: unknown) => {
-      const msg = R.isQuotaError(e) ? 'The browser has no storage space left for this app.' : 'This browser blocked local storage (private window, blocked site data, or an embedded preview).';
-      statusStore.set({ storageError: msg });
-      setReady(msg);
+    // Load the outlet's data from the server, then keep this device's copy live.
+    startSync().then(() => setReady('ok')).catch(() => {
+      setReady("This device couldn't reach the Counter server, so nothing can be shown or saved yet. Check the internet connection.");
     });
-    navigator.storage?.persisted?.().then((p) => statusStore.set({ persisted: p ? true : null })).catch(() => {});
   }, []);
   useEffect(() => { document.title = `${TITLES[loc.route]} · Counter Demo`; }, [loc.route]);
 
   if (ready === 'loading') return <div className="page" aria-busy="true" />;
-  if (ready !== 'ok') return <StorageBlocked message={ready} />;
+  if (ready !== 'ok') return <ServerUnreachable message={ready} />;
   return (
     <div className="app">
       <Rail route={loc.route} />
@@ -93,11 +92,6 @@ function WorkspaceHeader({ route }: { route: Route }) {
   const reg = useLiveQuery(() => R.getRegister(), []);
   const shift = useLiveQuery(() => R.getOpenShift().then((s) => s ?? null), []);
   const lastSale = useLiveQuery(() => getDb().sales.orderBy('createdAt').last(), []);
-  useEffect(() => {
-    const on = () => statusStore.set({ online: navigator.onLine });
-    window.addEventListener('online', on); window.addEventListener('offline', on);
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
-  }, []);
   return (
     <header className="wh">
       <div className="wh-where">
@@ -114,15 +108,10 @@ function WorkspaceHeader({ route }: { route: Route }) {
         {shift
           ? <span className="ok" title={`Opened ${formatTime(shift.openedAt)} by ${shift.openedBy}, float ${formatINR(shift.openingFloat)}`}><span className="dot" />Shift open</span>
           : <span className="warn"><span className="dot" />No shift open</span>}
-        <span className={`opt3 ${status.online ? '' : 'warn'}`} title="Browser connection hint. The demo saves everything on this device either way.">
-          <Icon name={status.online ? 'online' : 'offline'} size={16} />{status.online ? 'Online' : 'Offline'}
-        </span>
+        <ConnectionPill />
         {status.storageError
           ? <span className="bad" role="status" data-testid="storage-status" title={status.storageError}><Icon name="alert" size={16} />Needs attention: not saving</span>
-          : <span className="opt opt2" title="Every order, sale and shift is saved in this browser profile as soon as it happens." data-testid="storage-status"><Icon name="device" size={16} />Saved on this device</span>}
-        {status.swState === 'ready'
-          ? <span className="ok opt2" title="The app is cached and opens without internet."><Icon name="check" size={16} />Offline-ready</span>
-          : status.swState === 'installing' ? <span className="opt opt2">Caching for offline…</span> : null}
+          : <span className="opt opt2" title="Every order, sale and shift is saved to the server (Neon Postgres) as soon as it happens, and every register and kitchen screen sees it." data-testid="storage-status"><Icon name="device" size={16} />Saved to server</span>}
       </div>
       <label><span className="sr">Signed in as</span>
         <select className="rolesel" value={actor.role} onChange={(e) => setRole(e.target.value === 'manager' ? 'manager' : 'cashier')} data-testid="role">
@@ -134,14 +123,33 @@ function WorkspaceHeader({ route }: { route: Route }) {
   );
 }
 
-function StorageBlocked({ message }: { message: string }) {
+/** The header's live-link status: only what this device actually observed from the server. */
+function ConnectionPill() {
+  const status = useStatus();
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t); }, []);
+  const ago = status.lastSyncAt ? Math.max(0, Math.round((Date.now() - status.lastSyncAt) / 1000)) : null;
+  if (status.connection === 'paused') {
+    return <span className="opt3" title="No taps and no new orders for 30 minutes, so this screen stopped checking the server. Tap anywhere to resume." data-testid="live-status"><Icon name="offline" size={16} />Paused · tap to resume</span>;
+  }
+  if (status.connection === 'retrying' || !status.online) {
+    return <span className="opt3 warn" role="status" title="This device can't reach the server right now. It keeps retrying. Nothing new can be saved until it reconnects." data-testid="live-status"><Icon name="offline" size={16} />Reconnecting…</span>;
+  }
+  return (
+    <span className="opt3" title={`Live: changes from every register and kitchen screen appear within about 2 seconds.${ago !== null ? ` Last checked ${ago}s ago.` : ''}`} data-testid="live-status">
+      <Icon name="online" size={16} />Live
+    </span>
+  );
+}
+
+function ServerUnreachable({ message }: { message: string }) {
   return (
     <div className="page" style={{ display: 'grid', placeItems: 'center' }}>
       <div className="card stack" style={{ maxWidth: 520 }} role="alert">
         <Logo size={40} />
-        <h1>Counter can't save on this device</h1>
+        <h1>Can't reach the Counter server</h1>
         <p>{message}</p>
-        <p>Nothing was recorded. Open the app in a normal browser window, allow site data for this address, and make sure the device has free space. If you exported a backup, restore it from Settings once storage works.</p>
+        <p>Nothing was recorded on this device. Orders, sales and shifts are kept on the server, so once the connection is back everything is exactly where it was.</p>
         <button className="btn primary" onClick={() => location.reload()} style={{ justifySelf: 'start' }}>Try again</button>
       </div>
     </div>

@@ -1,8 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../../client/live';
 import { useRef, useState } from 'react';
 import { getDb } from '../../db/db';
 import { download, shiftCsv, transactionsCsv } from '../../db/exports';
-import * as R from '../../db/repo';
+import * as R from '../../client/api';
 import { formatBusinessDate, formatDateTime, formatTime } from '../../domain/businessDate';
 import { newId } from '../../domain/ids';
 import { formatINR, formatSignedINR, parseRupees } from '../../domain/money';
@@ -153,7 +153,7 @@ function ShiftView({ shift }: { shift: Shift }) {
             <a className="btn sm" href={`#/orders/${o.id}`}>Open order</a>
           </div>
         ))}
-        <p className="hint" style={{ marginTop: 10 }}>Every figure here comes from the saved ledger on this device. Pending UPI is shown but never added to totals.</p>
+        <p className="hint" style={{ marginTop: 10 }}>Every figure here comes from the saved ledger on the server. Pending UPI is shown but never added to totals.</p>
       </section>
     </div>
   );

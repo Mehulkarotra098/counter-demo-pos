@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CounterDB, getDb, setDb } from '../db/db';
+import { getDb, setDb } from '../db/db';
+import { freshDb } from './db';
 import * as R from '../db/repo';
 import { newId } from '../domain/ids';
 import { DEMO_TAX, orderTotals } from '../domain/tax';
@@ -27,7 +28,7 @@ async function ringFixture() {
 }
 
 beforeEach(async () => {
-  setDb(new CounterDB(`test-${Math.random()}`));
+  setDb(await freshDb());
   await R.ensureSetup();
   await R.openShift(manager, { openingFloat: 200000, opId: op() });
 });

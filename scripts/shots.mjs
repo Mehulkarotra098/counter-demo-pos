@@ -3,23 +3,32 @@
 // a long bill, browser zoom, and the other screens. Usage: npm run build && npm run shots
 //   SHOTS_DIR=… to write elsewhere (default docs/screens), SHOTS_DPR=1 for quick review captures.
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4175;
 const URL_ = `http://localhost:${PORT}/`;
-const OUT = (process.env.SHOTS_DIR ?? new URL('../docs/screens/', import.meta.url).pathname).replace(/\/?$/, '/');
+const OUT = join(process.env.SHOTS_DIR ?? fileURLToPath(new URL('../docs/screens/', import.meta.url)), '/');
 const DPR = Number(process.env.SHOTS_DPR ?? 2);
 mkdirSync(OUT, { recursive: true });
 
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-for (let i = 0; i < 50; i++) { try { if ((await fetch(URL_)).ok) break; } catch { /* wait */ } await sleep(200); }
+// The production build on a throwaway local Postgres (never Neon).
+const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', String(PORT)], {
+  stdio: 'ignore', env: { ...process.env, DATABASE_URL: '', POSTGRES_URL: '', COUNTER_PGLITE_DIR: join(mkdtempSync(join(tmpdir(), 'counter-shots-')), 'pg') },
+});
+for (let i = 0; i < 150; i++) { try { if ((await fetch(`${URL_}api/health`)).ok) break; } catch { /* wait */ } await sleep(200); }
+/** Each capture starts from a clean demo, as a new browser profile did before the data moved to the server. */
+const resetServer = () => fetch(`${URL_}api/rpc/resetDemo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args: ['clean'] }) });
 const browser = await chromium.launch();
 const shot = async (p, name, opts = {}) => { await p.locator('.toast').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {}); await p.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => {})))); await sleep(250); await p.screenshot({ path: `${OUT}${name}.png`, ...opts }); console.log(`  ${name}.png`); };
 
 async function ctxAt(width, height, extra = {}) {
+  await resetServer();
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: DPR, ...extra });
   await ctx.addInitScript(() => { window.print = () => {}; });
   return ctx;

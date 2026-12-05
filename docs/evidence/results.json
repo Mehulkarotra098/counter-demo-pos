@@ -1,83 +1,83 @@
 {
-  "ranAt": "2026-12-05T08:02:08.744Z",
-  "browser": "Chromium (Playwright 1.63.0)",
-  "passed": 82,
-  "total": 82,
+  "ranAt": "2026-12-05T13:55:37.055Z",
+  "browser": "Chromium (Playwright 1.65.2)",
+  "passed": 83,
+  "total": 83,
   "results": [
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "basket total is ₹430.50",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
-      "name": "kitchen tab shows the tickets live, without reload",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
+      "name": "kitchen on a second device shows the tickets live, without reload",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "exactly one KOT per station (2 tickets)",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "change due ₹69.50 before commit",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "sale saved with receipt R1-000001 and change ₹69.50",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "print requested (browser dialog stubbed as cancelled), sale unaffected",
       "ok": true,
       "detail": "prints called 1, sales 1, print records 1"
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "58 mm receipt preview renders narrower",
       "ok": true,
       "detail": "219px"
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "expected cash ₹2,430.50",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "variance shows ₹0.00",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "shift closed once",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "shift CSV reconciles: net sales 430.50, expected 2430.50, variance 0.00",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "transactions CSV has the one sale for 430.50",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
       "name": "no page errors",
       "ok": true,
       "detail": ""
@@ -107,34 +107,40 @@
       "detail": ""
     },
     {
-      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
-      "name": "app reports offline-ready only after caching finished",
+      "flow": "3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once",
+      "name": "offline: the register says the server is unreachable",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
-      "name": "offline reload: app shell loads from cache and the open cart is restored",
+      "flow": "3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once",
+      "name": "offline: adding an item says it was NOT saved and pauses payment",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
-      "name": "fonts available offline",
+      "flow": "3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once",
+      "name": "back online: Check connection clears the warning and the cart is intact",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
-      "name": "after second offline reload the sale is still there, once",
+      "flow": "3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once",
+      "name": "lost reply: the cashier is told it may not have saved",
       "ok": true,
       "detail": ""
     },
     {
-      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
-      "name": "back online: same single sale, nothing duplicated",
+      "flow": "3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once",
+      "name": "Check connection shows the sale that did save (\"Last sale R1-000001\") and a fresh cart, so nobody charges twice",
       "ok": true,
       "detail": ""
+    },
+    {
+      "flow": "3. Connection loss: saves are refused plainly, a lost reply is not paid twice, the sale lands once",
+      "name": "after the retry and a reload: exactly one sale and one tender",
+      "ok": true,
+      "detail": "sales 1, tenders 1"
     },
     {
       "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
@@ -144,7 +150,7 @@
     },
     {
       "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
-      "name": "two tabs completing the same order: still one sale for it",
+      "name": "two devices completing the same order: still one sale for it",
       "ok": true,
       "detail": ""
     },
@@ -288,7 +294,7 @@
     },
     {
       "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
-      "name": "blocked storage shows a clear message instead of a broken register",
+      "name": "no server connection shows a clear message instead of a broken register",
       "ok": true,
       "detail": ""
     },
