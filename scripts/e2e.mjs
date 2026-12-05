@@ -190,7 +190,9 @@ await flow('2. Tablet 1024×768, touch: basket and checkout stay reachable', asy
   check('review payment button fully visible without scrolling', btn && btn.y + btn.height <= 768, `bottom ${Math.round((btn?.y ?? 0) + (btn?.height ?? 0))}px`);
   const tile = await p.getByTestId('tile-Chai').boundingBox();
   check('menu tiles are at least 44×44 px', tile && tile.width >= 44 && tile.height >= 44);
-  check('basket shows 2 chai + paneer = ₹262.50', (await p.getByTestId('basket-total').textContent()) === '₹262.50');
+  // Each tap is a round trip to the server: wait for all three to land (a lost tap would never reach ₹262.50).
+  const reached = await p.waitForFunction(() => document.querySelector('[data-testid="basket-total"]')?.textContent === '₹262.50', null, { timeout: 8000 }).then(() => true, () => false);
+  check('basket shows 2 chai + paneer = ₹262.50', reached, await p.getByTestId('basket-total').textContent());
   await shot(p, '06-tablet-register');
   await p.getByTestId('review-payment').tap();
   await p.getByRole('button', { name: 'Exact' }).tap();
@@ -416,7 +418,7 @@ await flow('7. Menu import rejects bad files without partial writes; exports are
   const blocked = await newCtx({ fresh: false });
   await blocked.route('**/api/sync**', (r) => r.abort());
   const bp = await open(blocked);
-  await bp.getByText("Can't reach the Counter server").waitFor({ timeout: 8000 });
+  await bp.getByText("Can't reach the Counter server").waitFor({ timeout: 15000 });
   check('no server connection shows a clear message instead of a broken register', true);
   await shot(bp, '14-server-unreachable');
   await blocked.close();

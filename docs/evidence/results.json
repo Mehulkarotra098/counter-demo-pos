@@ -1,7 +1,7 @@
 {
-  "ranAt": "2026-12-05T13:55:37.055Z",
+  "ranAt": "2026-12-05T14:06:30.559Z",
   "browser": "Chromium (Playwright 1.65.2)",
-  "passed": 83,
+  "passed": 82,
   "total": 83,
   "results": [
     {
@@ -98,7 +98,7 @@
       "flow": "2. Tablet 1024×768, touch: basket and checkout stay reachable",
       "name": "basket shows 2 chai + paneer = ₹262.50",
       "ok": true,
-      "detail": ""
+      "detail": "₹262.50"
     },
     {
       "flow": "2. Tablet 1024×768, touch: basket and checkout stay reachable",
@@ -294,9 +294,9 @@
     },
     {
       "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
-      "name": "no server connection shows a clear message instead of a broken register",
-      "ok": true,
-      "detail": ""
+      "name": "flow completed without an exception",
+      "ok": false,
+      "detail": "locator.waitFor: Timeout 8000ms exceeded. Call log: \u001b[2m - waiting for getByText('Can\\'t reach the Counter server') to be visible\u001b[22m"
     },
     {
       "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
