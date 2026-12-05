@@ -1,17 +1,21 @@
-import { PEOPLE } from '../../../../domain/demo';
-import { readChanges } from '../../../../server/sync';
-import { OPS } from '../../../../server/ops';
-import { errorResponse, json, useServerDb } from '../../../../server/http';
+import { PEOPLE } from '../../../../../../domain/demo';
+import { errorResponse, json, unknownOutlet } from '../../../../../../server/http';
+import { OPS } from '../../../../../../server/ops';
+import { pgDb } from '../../../../../../server/pgdb';
+import { inOutlet, outletFromSlug } from '../../../../../../server/scope';
+import { readChanges } from '../../../../../../server/sync';
 
 /**
- * POST /api/rpc/<operation>
+ * POST /api/o/<restaurant>/rpc/<operation>
  * Body: { args: [...], role: 'cashier' | 'manager', since?: number, epoch?: string }
  *
- * Runs one engine operation as one Postgres transaction and answers with its result plus every change the device
- * hasn't seen yet, so the screen that asked is up to date the moment the promise resolves.
+ * Runs one engine operation for one restaurant as one Postgres transaction and answers with its result plus every
+ * change the device hasn't seen yet, so the screen that asked is up to date the moment the promise resolves.
  */
-export async function POST(req: Request, { params }: { params: Promise<{ op: string }> }) {
-  const { op } = await params;
+export async function POST(req: Request, { params }: { params: Promise<{ outlet: string; op: string }> }) {
+  const { outlet: slug, op } = await params;
+  const outlet = outletFromSlug(slug);
+  if (!outlet) return unknownOutlet(slug);
   const def = Object.hasOwn(OPS, op) ? OPS[op] : undefined;
   if (!def) return json({ ok: false, kind: 'bad_request', message: `Unknown operation ${op}.` }, 404);
   let body: { args?: unknown; role?: unknown; since?: unknown; epoch?: unknown };
@@ -24,14 +28,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     return json({ ok: false, kind: 'bad_request', message: `That request was not valid: ${parsed.error.issues.map((i) => `${i.path.join('.') || 'arguments'} ${i.message}`).join('; ')}` }, 400);
   }
   const ctx = { actor: PEOPLE[body.role === 'manager' ? 'manager' : 'cashier'] };
-  const db = useServerDb();
   try {
     const args = parsed.data as never[];
-    const result = await db.transaction(def.mode, null, () => (def.ctx ? def.fn(ctx as never, ...args) : def.fn(...args)));
+    const result = await inOutlet(outlet, () =>
+      pgDb(outlet).transaction(def.mode, null, () => (def.ctx ? def.fn(ctx as never, ...args) : def.fn(...args))));
     const since = typeof body.since === 'number' ? body.since : 0;
-    const sync = await readChanges(since, typeof body.epoch === 'string' ? body.epoch : null);
+    const sync = await readChanges(outlet, since, typeof body.epoch === 'string' ? body.epoch : null);
     return json({ ok: true, result: result ?? null, sync });
   } catch (e) {
-    return errorResponse(e, `rpc ${op}`);
+    return errorResponse(e, `rpc ${slug}/${op}`);
   }
 }

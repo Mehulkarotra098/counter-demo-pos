@@ -4,16 +4,21 @@ import {
   ConstraintError, LazyCollection, fieldOf, orderRows, type Collection, type Key, type Mode, type Table, type WhereClause,
 } from '../db/store';
 import { driver, type SqlClient } from './driver';
-import { migrate, schemaIsCurrent } from './schema';
+import type { Outlet } from '../domain/outlets';
+import { ident, migrate, schemaIsCurrent } from './schema';
 
 /**
  * The engine's database on Neon Postgres.
  *
  * Every write transaction:
- * 1. takes one transaction-scoped advisory lock for the outlet, so writes run one at a time, as they did in the
- *    browser (receipt, ticket and token numbers come from counters in `meta` and must never collide);
+ * 1. takes one transaction-scoped advisory lock for its outlet, so one restaurant's writes run one at a time, as they
+ *    did in the browser (receipt, ticket and token numbers come from counters in `meta` and must never collide),
+ *    while different restaurants never wait for each other;
  * 2. bumps `sync_state.rev` once and stamps every row it writes with that number;
  * 3. commits everything or nothing. A unique-index violation (a second sale for an order) rolls it all back.
+ *
+ * Each restaurant has its own schema (o_counter_cafe, …) and its own instance of this class; every table name in
+ * the SQL is qualified with that schema.
  *
  * The current transaction travels in AsyncLocalStorage, so engine helpers (`metaGet`, `nextSeq`, `audit`, …) and
  * nested engine calls join their caller's transaction exactly as they did under Dexie.
@@ -21,6 +26,7 @@ import { migrate, schemaIsCurrent } from './schema';
 const OUTLET_LOCK = 746_002;
 
 interface TxState {
+  schema: string;
   client: SqlClient;
   mode: Mode;
   rev: number | null;
@@ -51,14 +57,16 @@ function mapError(e: unknown): unknown {
 async function currentRev(s: TxState): Promise<number> {
   if (s.mode !== 'rw') throw new Error('Tried to write inside a read-only transaction.');
   if (s.rev === null) {
-    const r = await s.client.query<{ rev: string }>('update sync_state set rev = rev + 1, updated_at = now() where id = 1 returning rev');
+    const r = await s.client.query<{ rev: string }>(`update ${s.schema}.sync_state set rev = rev + 1, updated_at = now() where id = 1 returning rev`);
     s.rev = Number(r.rows[0]!.rev);
   }
   return s.rev;
 }
 
 class PgDbImpl {
-  constructor() {
+  readonly schema: string;
+  constructor(readonly outlet: Outlet) {
+    this.schema = ident(outlet.schema);
     for (const t of LEDGER_TABLES) (this as unknown as Record<string, unknown>)[t] = new PgTable(this, t, TABLES[t]);
   }
   table(name: LedgerTable): Table<unknown> {
@@ -68,6 +76,7 @@ class PgDbImpl {
     const fn = rest[rest.length - 1] as () => Promise<R>;
     const outer = als.getStore();
     if (outer) {
+      if (outer.schema !== this.schema) throw new Error('Tried to use two restaurants in one transaction.');
       if (mode === 'rw' && outer.mode !== 'rw') throw new Error('Tried to write inside a read-only transaction.');
       return fn();
     }
@@ -75,12 +84,12 @@ class PgDbImpl {
     return driver().withClient(async (client) => {
       await client.query(mode === 'rw' ? 'begin' : 'begin isolation level repeatable read read only');
       try {
-        if (mode === 'rw') await client.query('select pg_advisory_xact_lock($1)', [OUTLET_LOCK]);
-        const state: TxState = { client, mode, rev: null, resetEpoch: false };
+        if (mode === 'rw') await client.query('select pg_advisory_xact_lock($1, $2)', [OUTLET_LOCK, this.outlet.lockKey]);
+        const state: TxState = { schema: this.schema, client, mode, rev: null, resetEpoch: false };
         const result = await als.run(state, fn);
         if (state.resetEpoch) {
-          await client.query('update sync_state set epoch = gen_random_uuid()::text, updated_at = now() where id = 1');
-          await client.query('delete from tombstones');
+          await client.query(`update ${this.schema}.sync_state set epoch = gen_random_uuid()::text, updated_at = now() where id = 1`);
+          await client.query(`delete from ${this.schema}.tombstones`);
         }
         await client.query('commit');
         return result;
@@ -102,7 +111,7 @@ class PgTable<T> implements Table<T> {
   private readonly t: string;
   private readonly pk: string;
   constructor(private readonly db: PgDbImpl, readonly name: LedgerTable, private readonly spec: TableSpec) {
-    this.t = name;
+    this.t = `${db.schema}.${name}`;
     this.pk = spec.keyColumn;
   }
   private keyOf(item: T): string {
@@ -167,7 +176,7 @@ class PgTable<T> implements Table<T> {
       const rev = await currentRev(s);
       const r = await s.client.query(`delete from ${this.t} where ${this.pk} = $1 returning ${this.pk}`, [key]);
       if (r.rows.length) {
-        await s.client.query('insert into tombstones (tbl, pk, rev) values ($1, $2, $3) on conflict (tbl, pk) do update set rev = excluded.rev', [this.t, key, rev]);
+        await s.client.query(`insert into ${this.db.schema}.tombstones (tbl, pk, rev) values ($1, $2, $3) on conflict (tbl, pk) do update set rev = excluded.rev`, [this.name, key, rev]);
       }
     });
   }
@@ -208,8 +217,11 @@ class PgTable<T> implements Table<T> {
   }
 }
 
-const g = globalThis as unknown as { __counterPgDb?: CounterDb };
-/** The single Postgres-backed database object for this server process. */
-export function pgDb(): CounterDb {
-  return (g.__counterPgDb ??= new PgDbImpl() as unknown as CounterDb);
+const g = globalThis as unknown as { __counterPgDbs?: Map<string, CounterDb> };
+/** The Postgres-backed database for one restaurant (one object per outlet for this server process). */
+export function pgDb(outlet: Outlet): CounterDb {
+  const all = (g.__counterPgDbs ??= new Map());
+  let db = all.get(outlet.slug);
+  if (!db) all.set(outlet.slug, (db = new PgDbImpl(outlet) as unknown as CounterDb));
+  return db;
 }

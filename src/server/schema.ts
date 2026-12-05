@@ -1,8 +1,11 @@
 import { LEDGER_TABLES, TABLES, type TableSpec } from '../db/db';
+import { OUTLETS } from '../domain/outlets';
 import type { SqlClient } from './driver';
 
 /**
  * The Postgres schema, generated from the same table list the engine uses (src/db/db.ts) so the two can't drift.
+ * Each restaurant (src/domain/outlets.ts) gets its own Postgres schema (o_counter_cafe, o_udupi_tiffin, …) holding
+ * the tables below; `public.schema_meta` records the version.
  *
  * Each ledger table keeps the full record in `doc` (jsonb), exactly as the engine writes it, plus:
  * - `rev`: the change number of the transaction that last wrote the row. Devices ask for "everything after rev N".
@@ -13,8 +16,8 @@ import type { SqlClient } from './driver';
  * `sync_state` holds the latest change number and an `epoch` that changes on a reset or restore (devices then
  * reload everything). `tombstones` records single deleted rows so other devices drop them too.
  */
-export const SCHEMA_VERSION = 1;
-const ident = (s: string) => {
+export const SCHEMA_VERSION = 2;
+export const ident = (s: string) => {
   if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`Bad identifier ${s}`);
   return s;
 };
@@ -33,9 +36,12 @@ function tableDdl(name: string, spec: TableSpec): string[] {
   return out;
 }
 
-export function schemaStatements(): string[] {
+/**
+ * One outlet's tables. Run with `search_path` set to the outlet's schema (see `migrate`), so the same statements
+ * create the same tables for every restaurant.
+ */
+export function outletStatements(): string[] {
   return [
-    `create table if not exists schema_meta (id int primary key check (id = 1), version int not null, migrated_at timestamptz not null default now())`,
     `create table if not exists sync_state (id int primary key check (id = 1), rev bigint not null default 0, epoch text not null, updated_at timestamptz not null default now())`,
     `insert into sync_state (id, rev, epoch) values (1, 0, gen_random_uuid()::text) on conflict (id) do nothing`,
     `create table if not exists tombstones (tbl text not null, pk text not null, rev bigint not null, primary key (tbl, pk))`,
@@ -52,9 +58,14 @@ export function schemaStatements(): string[] {
              doc->'close'->>'closedAt' as closed_at, (doc->'close'->>'expectedCash')::numeric / 100 as expected_cash_rupees,
              (doc->'close'->>'countedCash')::numeric / 100 as counted_cash_rupees, (doc->'close'->>'variance')::numeric / 100 as variance_rupees
       from shifts`,
-    `insert into schema_meta (id, version) values (1, ${SCHEMA_VERSION}) on conflict (id) do update set version = excluded.version, migrated_at = now()`,
   ];
 }
+
+/** Version 1 kept a single outlet's tables in `public`. Each restaurant now has its own schema. */
+const DROP_V1 = [
+  'drop view if exists public.sales_report, public.shifts_report',
+  `drop table if exists ${[...LEDGER_TABLES, 'sync_state', 'tombstones'].map((t) => `public.${t}`).join(', ')}`,
+];
 
 const MIGRATION_LOCK = 746_001;
 
@@ -64,7 +75,16 @@ export async function migrate(withClient: <R>(fn: (c: SqlClient) => Promise<R>) 
     await c.query('begin');
     try {
       await c.query('select pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
-      for (const s of schemaStatements()) await c.query(s);
+      await c.query('create table if not exists public.schema_meta (id int primary key check (id = 1), version int not null, migrated_at timestamptz not null default now())');
+      const v = (await c.query<{ version: number }>('select version from public.schema_meta where id = 1')).rows[0]?.version ?? 0;
+      if (v < 2) for (const s of DROP_V1) await c.query(s);
+      for (const o of OUTLETS) {
+        await c.query(`create schema if not exists ${ident(o.schema)}`);
+        await c.query(`set local search_path to ${ident(o.schema)}`);
+        for (const s of outletStatements()) await c.query(s);
+      }
+      await c.query('set local search_path to public');
+      await c.query(`insert into public.schema_meta (id, version) values (1, ${SCHEMA_VERSION}) on conflict (id) do update set version = excluded.version, migrated_at = now()`);
       await c.query('commit');
     } catch (e) {
       await c.query('rollback').catch(() => {});
@@ -77,6 +97,9 @@ export async function migrate(withClient: <R>(fn: (c: SqlClient) => Promise<R>) 
 export async function schemaIsCurrent(c: SqlClient) {
   const t = await c.query<{ t: string | null }>(`select to_regclass('public.schema_meta')::text as t`);
   if (!t.rows[0]?.t) return false;
-  const v = await c.query<{ version: number }>('select version from schema_meta where id = 1');
-  return (v.rows[0]?.version ?? 0) >= SCHEMA_VERSION;
+  const v = await c.query<{ version: number }>('select version from public.schema_meta where id = 1');
+  if ((v.rows[0]?.version ?? 0) < SCHEMA_VERSION) return false;
+  // A restaurant added to the list later gets its schema on the next start.
+  const have = await c.query<{ n: number }>('select count(*)::int as n from pg_namespace where nspname = any($1::text[])', [OUTLETS.map((o) => o.schema)]);
+  return have.rows[0]!.n === OUTLETS.length;
 }

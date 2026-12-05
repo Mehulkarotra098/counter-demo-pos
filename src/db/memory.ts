@@ -121,7 +121,16 @@ class MemTable<T> implements Table<T> {
     return k;
   }
   private all(): T[] {
-    return [...this.map().entries()].sort((a, b) => compareKeys(a[0], b[0])).map(([, v]) => clone(v) as T);
+    return this.sorted([...this.map().entries()]);
+  }
+  /** Rows whose `field` is one of `values`, in key order: matched first, so only the matches are copied. */
+  private matching(field: string, values: readonly unknown[]): T[] {
+    const entries = [...this.map().entries()];
+    const keep = new Set(matchRows(entries.map(([, v]) => v), field, values));
+    return this.sorted(entries.filter(([, v]) => keep.has(v)));
+  }
+  private sorted(entries: [string, unknown][]): T[] {
+    return entries.sort((a, b) => compareKeys(a[0], b[0])).map(([, v]) => clone(v) as T);
   }
   private checkUnique(item: T, key: string) {
     for (const f of this.spec.unique) {
@@ -173,8 +182,8 @@ class MemTable<T> implements Table<T> {
   }
   where(field: string): WhereClause<T> {
     return {
-      equals: (value: Key | boolean) => new LazyCollection(async () => matchRows(this.all(), field, [value])),
-      anyOf: (values: readonly Key[]) => new LazyCollection(async () => orderRows(matchRows(this.all(), field, values), field)),
+      equals: (value: Key | boolean) => new LazyCollection(async () => this.matching(field, [value])),
+      anyOf: (values: readonly Key[]) => new LazyCollection(async () => orderRows(this.matching(field, values), field)),
     };
   }
   filter(fn: (x: T) => boolean): Collection<T> {

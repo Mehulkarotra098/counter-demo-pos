@@ -1,14 +1,5 @@
-import { setDb } from '../db/db';
 import { DomainError, OpReusedError } from '../db/repo';
 import { ConstraintError } from '../db/store';
-import { pgDb } from './pgdb';
-
-/** Points the engine at Postgres for this server process. Every route module calls this first. */
-export function useServerDb() {
-  const db = pgDb();
-  setDb(db);
-  return db;
-}
 
 export type ErrorKind = 'rule' | 'op_reused' | 'duplicate' | 'bad_request' | 'server';
 export interface ApiError { ok: false; kind: ErrorKind; message: string }
@@ -32,3 +23,6 @@ export function errorResponse(e: unknown, where: string) {
   console.error(`[counter] ${where} failed`, e);
   return json({ ok: false, kind: 'server', message: 'The server could not save this. Nothing was saved. Try again in a moment.' } satisfies ApiError, 500);
 }
+
+/** For a restaurant name that isn't on the list. */
+export const unknownOutlet = (slug: string) => json({ ok: false, kind: 'bad_request', message: `There is no restaurant called ${slug.slice(0, 40)}.` } satisfies ApiError, 404);

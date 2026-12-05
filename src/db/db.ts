@@ -1,6 +1,7 @@
 import type {
   AuditEvent, Issue, KitchenTicket, MenuItem, MerchantRecord, Meta, OpRecord, Order, PrintRequest, Refund, Sale, Shift, Tender,
 } from '../domain/types';
+import { DEFAULT_OUTLET, type Outlet } from '../domain/outlets';
 import type { Mode, Table } from './store';
 
 /**
@@ -62,15 +63,36 @@ export type CounterDb = { [K in LedgerTable]: Table<Rows[K]> } & Transactional &
   table(name: LedgerTable): Table<unknown>;
 };
 
+/**
+ * What the engine is working on right now: which database, and which outlet (restaurant). On the server each
+ * request runs in its own scope (see src/server/scope.ts), so two requests for different restaurants handled by
+ * the same process at the same moment can't see each other's database.
+ */
+export interface EngineScope { db: CounterDb; outlet: Outlet }
+
 let instance: CounterDb | null = null;
+let instanceOutlet: Outlet = DEFAULT_OUTLET;
+let resolver: (() => EngineScope | undefined) | null = null;
+
 /** The database the engine works on: Postgres on the server, the live mirror in the browser, memory in tests. */
 export function getDb(): CounterDb {
+  const scoped = resolver?.();
+  if (scoped) return scoped.db;
   if (!instance) throw new Error('No database is configured.');
   return instance;
 }
-export function setDb(db: CounterDb) {
+/** The outlet the engine is serving: its name and menu are used when the register is first set up. */
+export function getOutlet(): Outlet {
+  return resolver?.()?.outlet ?? instanceOutlet;
+}
+export function setDb(db: CounterDb, outlet: Outlet = DEFAULT_OUTLET) {
   instance = db;
+  instanceOutlet = outlet;
 }
 export function hasDb() {
-  return instance !== null;
+  return instance !== null || !!resolver?.();
+}
+/** Server only: lets each request carry its own database and outlet. */
+export function setScopeResolver(fn: () => EngineScope | undefined) {
+  resolver = fn;
 }

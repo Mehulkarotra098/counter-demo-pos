@@ -1,4 +1,5 @@
 import { LEDGER_TABLES, type CounterDb } from '../db/db';
+import { DEFAULT_OUTLET, OUTLETS, type Outlet } from '../domain/outlets';
 import { createNeonDriver, useDriver, type Driver } from '../server/driver';
 import { pgDb } from '../server/pgdb';
 import { migrate } from '../server/schema';
@@ -19,15 +20,18 @@ async function pglite(): Promise<Driver> {
   };
 }
 
-export async function freshPgDb(): Promise<CounterDb> {
+/** Every restaurant's tables emptied, and the engine pointed at `outlet` (the test café unless told otherwise). */
+export async function freshPgDb(outlet: Outlet = DEFAULT_OUTLET): Promise<CounterDb> {
   if (!driver) {
     const url = process.env.TEST_DATABASE_URL;
     driver = url ? createNeonDriver(url) : await pglite();
     useDriver(driver);
   }
   if (!migrated) { await migrate((fn) => driver!.withClient(fn)); migrated = true; }
-  await driver.query(`truncate ${LEDGER_TABLES.join(', ')}, tombstones`);
-  await driver.query(`update sync_state set rev = 0, epoch = gen_random_uuid()::text where id = 1`);
-  return pgDb();
+  for (const o of OUTLETS) {
+    await driver.query(`truncate ${[...LEDGER_TABLES, 'tombstones'].map((t) => `${o.schema}.${t}`).join(', ')}`);
+    await driver.query(`update ${o.schema}.sync_state set rev = 0, epoch = gen_random_uuid()::text where id = 1`);
+  }
+  return pgDb(outlet);
 }
 export const testDriverKind = () => driver?.kind;

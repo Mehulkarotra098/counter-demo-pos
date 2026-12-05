@@ -1,19 +1,19 @@
 // The HTTP layer, run against Postgres (npm run test:pg): the route handlers the browser calls, end to end.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { POST as rpcPost } from '../app/api/rpc/[op]/route';
-import { GET as syncGet } from '../app/api/sync/route';
+import { POST as rpcPost } from '../app/api/o/[outlet]/rpc/[op]/route';
+import { GET as syncGet } from '../app/api/o/[outlet]/sync/route';
 import { setDb } from '../db/db';
 import { newId } from '../domain/ids';
 import type { MenuItem, Order } from '../domain/types';
 import type { SyncPayload } from '../server/sync';
 import { freshDb } from './db';
 
-const call = async (op: string, args: unknown[], extra: Record<string, unknown> = {}) => {
-  const res = await rpcPost(new Request(`http://x/api/rpc/${op}`, { method: 'POST', body: JSON.stringify({ args, role: 'cashier', ...extra }) }), { params: Promise.resolve({ op }) });
+const call = async (op: string, args: unknown[], extra: Record<string, unknown> = {}, outlet = 'e2e') => {
+  const res = await rpcPost(new Request(`http://x/api/o/${outlet}/rpc/${op}`, { method: 'POST', body: JSON.stringify({ args, role: 'cashier', ...extra }) }), { params: Promise.resolve({ outlet, op }) });
   return { status: res.status, body: (await res.json()) as { ok: boolean; result: unknown; sync: SyncPayload; message?: string; kind?: string } };
 };
-const sync = async (since: number, epoch: string | null) => {
-  const res = await syncGet(new Request(`http://x/api/sync?since=${since}&epoch=${epoch ?? ''}`));
+const sync = async (since: number, epoch: string | null, outlet = 'e2e') => {
+  const res = await syncGet(new Request(`http://x/api/o/${outlet}/sync?since=${since}&epoch=${epoch ?? ''}`), { params: Promise.resolve({ outlet }) });
   return ((await res.json()) as { sync: SyncPayload }).sync;
 };
 const manager = { role: 'manager' };
@@ -122,6 +122,30 @@ describe('API on Postgres', () => {
     const shift = (all.rows.shifts as { id: string; status: string }[]).find((s) => s.status === 'open')!;
     const r = await call('closeShift', [{ shiftId: shift.id, countedCash: 200000, explanation: '', opId: newId('op') }], { role: 'cashier', actor: { role: 'manager', name: 'Fake' } });
     expect(r.body.message).toMatch(/Only a manager/);
+  });
+
+  it('restaurants are separate: their own menu, receipt numbers and data, and a reset touches only one', async () => {
+    const cafe = await sync(0, null, 'udupi-tiffin');
+    const dosa = (cafe.rows.menu as MenuItem[]).find((m) => m.name === 'Masala Dosa')!;
+    expect(dosa).toBeTruthy();
+    expect((cafe.rows.meta as { key: string; value: { outletName?: string } }[]).find((m) => m.key === 'register')?.value.outletName).toBe('Udupi Tiffin Room, Bengaluru');
+    expect((await call('openShift', [{ openingFloat: 300000, opId: newId('op') }], manager, 'udupi-tiffin')).body.ok).toBe(true);
+    const o = (await call('newOrder', [], {}, 'udupi-tiffin')).body.result as Order;
+    await call('addItem', [o.id, dosa.id, {}], {}, 'udupi-tiffin');
+    const r = await call('checkoutCash', [{ orderId: o.id, tendered: 10000, opId: newId('op') }], {}, 'udupi-tiffin');
+    expect((r.body.result as { sale: { receiptNo: string; totals: { total: number } } }).sale.receiptNo).toBe('R1-000001');
+    // The test café's own first sale is also R1-000001: separate registers, separate series.
+    const mine = await ringFixture();
+    const m = await call('checkoutCash', [{ orderId: mine.id, tendered: 50000, opId: newId('op') }]);
+    expect((m.body.result as { sale: { receiptNo: string } }).sale.receiptNo).toBe('R1-000001');
+    expect((await sync(0, null)).rows.sales).toHaveLength(1);
+    expect((await call('resetDemo', ['clean'])).body.ok).toBe(true);
+    expect((await sync(0, null)).rows.sales ?? []).toHaveLength(0);
+    expect((await sync(0, null, 'udupi-tiffin')).rows.sales).toHaveLength(1);
+  });
+
+  it('an unknown restaurant is refused', async () => {
+    expect((await call('newOrder', [], {}, 'nowhere')).status).toBe(404);
   });
 
   it('loads the example day in one request', async () => {

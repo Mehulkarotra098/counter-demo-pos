@@ -15,8 +15,8 @@ import type {
   Actor, AuditEvent, Discount, Issue, KitchenTicket, MenuItem, MerchantRecord, Order, OrderType, PrintRequest, Refund, Sale, Shift,
   ShiftCloseSnapshot, ShiftSummary, StatusCheckResult, Station, Tender, TicketStatus,
 } from '../domain/types';
-import { SAMPLE_MENU_CSV as sampleMenuCsv } from '../data/sampleMenu';
-import { getDb, LEDGER_TABLES } from './db';
+import { outletDisplayName } from '../domain/outlets';
+import { getDb, getOutlet, LEDGER_TABLES } from './db';
 
 export interface Ctx {
   actor: Actor;
@@ -88,11 +88,12 @@ export async function ensureSetup(): Promise<Register> {
   return db.transaction('rw', db.meta, db.menu, async () => {
     let reg = await metaGet<Register | null>('register', null);
     if (!reg) {
-      reg = { registerId: newId('reg'), label: 'R1', outletId: 'outlet_demo', outletName: 'Demo Café, Mumbai', createdAt: new Date().toISOString() };
+      const outlet = getOutlet();
+      reg = { registerId: newId('reg'), label: outlet.registerLabel, outletId: outlet.outletId, outletName: outletDisplayName(outlet), createdAt: new Date().toISOString() };
       await metaSet('register', reg);
       await metaSet('settings', DEFAULT_SETTINGS);
     }
-    if ((await db.menu.count()) === 0 && !(await metaGet('menuCleared', false))) await seedMenuFromCsv(sampleMenuCsv);
+    if ((await db.menu.count()) === 0 && !(await metaGet('menuCleared', false))) await seedMenuFromCsv(getOutlet().menuCsv);
     return reg;
   });
 }
@@ -756,7 +757,7 @@ export async function openIssuesFor(shiftId?: string) {
   const db = getDb();
   const stored = await db.issues.where('status').equals('open').toArray();
   const pending = await db.tenders.where('status').equals('pending').toArray();
-  const openOrders = await db.orders.filter((o) => (o.status === 'draft' || o.status === 'sent') && o.lines.some((l) => l.qty > 0) && (!shiftId || o.shiftId === shiftId)).toArray();
+  const openOrders = await db.orders.where('status').anyOf(['draft', 'sent']).filter((o) => o.lines.some((l) => l.qty > 0) && (!shiftId || o.shiftId === shiftId)).toArray();
   return { stored, pending, openOrders };
 }
 
@@ -878,7 +879,7 @@ export async function resetDemo(mode: 'clean' | 'example') {
     for (const t of LEDGER_TABLES) await db.table(t).clear();
     if (reg) await metaSet('register', reg);
     await metaSet('settings', { ...settings, guideDismissed: false });
-    await seedMenuFromCsv(sampleMenuCsv);
+    await seedMenuFromCsv(getOutlet().menuCsv);
   });
   if (mode === 'example') {
     const { seedExampleDay } = await import('./seed');

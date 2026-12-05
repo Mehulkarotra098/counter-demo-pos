@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/test/ledger.test.ts', 'src/test/engine-audit.test.ts', 'src/test/server.test.ts'],
+    include: ['src/test/ledger.test.ts', 'src/test/engine-audit.test.ts', 'src/test/server.test.ts', 'src/test/demo.test.ts'],
     setupFiles: ['src/test/setup.ts'],
     env: { COUNTER_TEST_PG: '1' },
     // One shared database: run files one after another.

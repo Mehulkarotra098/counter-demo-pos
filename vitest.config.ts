@@ -5,7 +5,7 @@ export default defineConfig({
     environment: 'node',
     include: ['src/test/**/*.test.ts'],
     // The HTTP tests need Postgres: they run in `npm run test:pg`.
-    exclude: ['src/test/server.test.ts', '**/node_modules/**'],
+    exclude: ['src/test/server.test.ts', 'src/test/demo.test.ts', '**/node_modules/**'],
     setupFiles: ['src/test/setup.ts'],
   },
 });
