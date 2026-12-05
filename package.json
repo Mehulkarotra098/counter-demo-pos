@@ -12,7 +12,6 @@
     "build": "next build",
     "start": "next start --port 4173",
     "typecheck": "tsc --noEmit --pretty",
-    "db:migrate": "node scripts/migrate.mjs",
     "test": "vitest run",
     "test:pg": "vitest run --config vitest.pg.config.ts",
     "e2e": "node scripts/e2e.mjs",
