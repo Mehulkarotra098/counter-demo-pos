@@ -1,0 +1,169 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useRef, useState } from 'react';
+import { getDb } from '../../db/db';
+import { download, shiftCsv, transactionsCsv } from '../../db/exports';
+import * as R from '../../db/repo';
+import { formatBusinessDate, formatDateTime, formatTime } from '../../domain/businessDate';
+import { newId } from '../../domain/ids';
+import { formatINR, parseRupees } from '../../domain/money';
+import type { Shift, ShiftSummary } from '../../domain/types';
+import { errorText, toast, useActor } from '../store';
+
+/** One screen to close the day: cash, variance, tenders and every open issue, traceable to its order. */
+export function CloseShiftScreen() {
+  const data = useLiveQuery(async () => {
+    const open = await R.getOpenShift();
+    const shifts = await getDb().shifts.orderBy('openedAt').reverse().toArray();
+    return { open: open ?? null, last: shifts.find((s) => s.status === 'closed') ?? null, shifts };
+  }, []);
+  const [viewId, setViewId] = useState<string | null>(null);
+  if (!data) return <div className="page" aria-busy="true" />;
+  const viewing = viewId ? data.shifts.find((s) => s.id === viewId) : null;
+  const shift = viewing ?? data.open ?? data.last;
+  return (
+    <div className="page">
+      <div className="page-h">
+        <div><h1>Close shift</h1><p className="sub">{shift ? `${shift.status === 'open' ? 'Open' : 'Closed'} shift · business date ${formatBusinessDate(shift.businessDate)} · opened ${formatDateTime(shift.openedAt)} by ${shift.openedBy}` : 'No shifts yet.'}</p></div>
+        <div className="actions">
+          {data.shifts.length > 1 && (
+            <select className="input" style={{ width: 'auto' }} value={shift?.id ?? ''} onChange={(e) => setViewId(e.target.value)} aria-label="Choose shift">
+              {data.shifts.map((s) => <option key={s.id} value={s.id}>{formatBusinessDate(s.businessDate)} · {formatTime(s.openedAt)} · {s.status}</option>)}
+            </select>
+          )}
+          {shift && <>
+            <button className="btn" onClick={async () => download(`demo-shift-${shift.businessDate}-${shift.id.slice(-6)}.csv`, await shiftCsv(shift.id))} data-testid="export-shift">Export shift CSV</button>
+            <button className="btn" onClick={async () => download(`demo-transactions-${shift.businessDate}-${shift.id.slice(-6)}.csv`, await transactionsCsv(shift.id))} data-testid="export-tx">Export transactions CSV</button>
+          </>}
+        </div>
+      </div>
+      {!shift ? <div className="card empty"><b>No shift yet</b><span>Open one from the Register.</span></div> : <ShiftView key={shift.id} shift={shift} />}
+    </div>
+  );
+}
+
+function ShiftView({ shift }: { shift: Shift }) {
+  const actor = useActor();
+  const live = useLiveQuery(() => R.shiftSummary(shift.id), [shift.id]);
+  const issues = useLiveQuery(() => R.openIssuesFor(shift.id), [shift.id]);
+  const s: ShiftSummary | undefined = shift.close ?? live;
+  const [counted, setCounted] = useState('');
+  const [why, setWhy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const op = useRef(newId('op'));
+  if (!s || !issues) return <div className="card" aria-busy="true" />;
+  const closed = shift.status === 'closed' && shift.close;
+  const countedP = closed ? shift.close!.countedCash : parseRupees(counted);
+  const variance = countedP === null ? null : countedP - s.expectedCash;
+  const issueCount = issues.stored.length + issues.pending.length + issues.openOrders.length;
+  const close = async () => {
+    if (countedP === null) { setErr('Count the drawer and enter the cash.'); return; }
+    if (actor.role !== 'manager') { setErr('Switch to the manager role (top right) to close the shift.'); return; }
+    setBusy(true); setErr('');
+    try { await R.closeShift({ actor }, { shiftId: shift.id, countedCash: countedP, explanation: why, opId: op.current }); toast('Shift closed. Export the CSVs for your records.'); }
+    catch (e) { setErr(errorText(e)); setBusy(false); }
+  };
+  const row = (label: string, value: number, strong = false, testid?: string) => <><dt className={strong ? 'strong' : ''}>{label}</dt><dd className={strong ? 'strong' : ''} data-testid={testid}>{formatINR(value)}</dd></>;
+  return (
+    <div className="close-grid">
+      <div className="stack">
+        <section className="card">
+          <h2 className="sec-title">Cash drawer</h2>
+          <dl className="kv">
+            {row('Opening float', s.openingFloat)}
+            {row('+ Cash sales', s.cashSales)}
+            <dt>− Cash refunds</dt><dd>{formatINR(s.cashRefunds)}</dd>
+            <div className="sep" />
+            {row('Expected cash', s.expectedCash, true, 'expected-cash')}
+          </dl>
+          {closed ? (
+            <div className="stack" style={{ marginTop: 14 }}>
+              <dl className="kv">{row('Counted cash', shift.close!.countedCash, true)}</dl>
+              <div><span className="hint">Variance</span><div className={`variance num ${shift.close!.variance === 0 ? 'zero' : 'off'}`} data-testid="variance">{shift.close!.variance > 0 ? '+' : ''}{formatINR(shift.close!.variance)}</div></div>
+              {shift.close!.explanation && <p>Explanation: “{shift.close!.explanation}”</p>}
+              <div className="banner ok" role="status" data-testid="closed-banner">Closed {formatDateTime(shift.close!.closedAt)} by {shift.close!.closedBy}. This snapshot won't change; later refunds go to the next open shift and link back to the sale.</div>
+            </div>
+          ) : (
+            <form className="stack" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); void close(); }}>
+              <label className="field"><span>Counted cash in the drawer</span>
+                <input className="input num" style={{ fontSize: 20 }} inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={formatINR(s.expectedCash)} data-testid="counted" />
+              </label>
+              <div><span className="hint">Variance (counted − expected)</span>
+                <div className={`variance num ${variance === null ? '' : variance === 0 ? 'zero' : 'off'}`} aria-live="polite" data-testid="variance">{variance === null ? '—' : `${variance > 0 ? '+' : ''}${formatINR(variance)}`}</div>
+              </div>
+              {variance !== null && variance !== 0 && (
+                <label className="field"><span>Why is it different? (required)</span>
+                  <textarea className="input" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. ₹50 note given as change twice" data-testid="variance-why" />
+                </label>
+              )}
+              {issueCount > 0 && <div className="banner warn">{issueCount} open {issueCount === 1 ? 'issue' : 'issues'} below. You can close anyway; they stay on the list.</div>}
+              {err && <p className="err" role="alert">{err}</p>}
+              <button className="btn primary big wide" disabled={busy || countedP === null || (variance !== 0 && why.trim().length < 4)} data-testid="close-shift">{busy ? 'Closing…' : actor.role === 'manager' ? 'Close shift' : 'Close shift (manager only)'}</button>
+            </form>
+          )}
+        </section>
+        <section className="card">
+          <h2 className="sec-title">Sales and tenders</h2>
+          <dl className="kv">
+            <dt>Sales</dt><dd>{s.salesCount}</dd>
+            {row('Gross sales', s.grossSales)}
+            <dt>Discounts</dt><dd>{s.discounts ? `−${formatINR(s.discounts)}` : formatINR(0)}</dd>
+            {row('Synthetic tax collected', s.tax)}
+            {row('Sales total', s.salesTotal)}
+            <div className="sep" />
+            {row('Cash (confirmed)', s.cashSales)}
+            {row('UPI (staff-confirmed, simulated)', s.upiConfirmed)}
+            <dt>Pending UPI, not counted</dt><dd>{s.pendingUpiCount} · {formatINR(s.pendingUpiValue)}</dd>
+            <div className="sep" />
+            <dt>Refunds</dt><dd>{s.refundsCount} · −{formatINR(s.cashRefunds)}</dd>
+            <dt>Voids before payment</dt><dd>{s.voidsCount}</dd>
+            {row('Net sales (sales − refunds)', s.netSales, true, 'net-sales')}
+          </dl>
+        </section>
+      </div>
+      <section className="card">
+        <h2 className="sec-title">Needs follow-up ({issueCount})</h2>
+        {issueCount === 0 && <p className="hint" data-testid="no-issues">Nothing open. Every tender is confirmed or closed.</p>}
+        {issues.pending.map((t) => (
+          <div className="issue" key={t.id} data-testid="issue-pending">
+            <span className="pill warn">UPI pending</span>
+            <span>{formatINR(t.amount)} started {formatTime(t.createdAt)} by {t.createdBy}. Not counted in any total until confirmed.</span>
+            <a className="btn" href={`#/orders/${t.orderId}`}>Open order</a>
+          </div>
+        ))}
+        {issues.stored.map((i) => <StoredIssue key={i.id} id={i.id} kind={i.kind} message={i.message} orderId={i.orderId} />)}
+        {issues.openOrders.map((o) => (
+          <div className="issue" key={o.id}>
+            <span className="pill">{o.held ? 'Held' : 'Unpaid'}</span>
+            <span>Order {o.token ? `token ${o.token}` : 'without a token'} has items but no payment. Complete or void it.</span>
+            <a className="btn" href={`#/orders/${o.id}`}>Open order</a>
+          </div>
+        ))}
+        <p className="hint" style={{ marginTop: 10 }}>Every figure here comes from the saved ledger on this device. Pending UPI is shown but never added to totals.</p>
+      </section>
+    </div>
+  );
+}
+
+function StoredIssue({ id, kind, message, orderId }: { id: string; kind: string; message: string; orderId?: string | undefined }) {
+  const actor = useActor();
+  const [note, setNote] = useState('');
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="issue" data-testid={`issue-${kind}`}>
+      <span className={`pill ${kind === 'possible_duplicate_collection' ? 'bad' : 'warn'}`}>{kind === 'possible_duplicate_collection' ? 'Possible double payment' : kind === 'upi_superseded' ? 'Check UPI' : 'Unmatched UPI'}</span>
+      <span>{message}
+        {open && (
+          <form style={{ display: 'flex', gap: 6, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); R.resolveIssue({ actor }, id, note).then(() => toast('Marked resolved.')).catch((er) => toast(errorText(er), 'bad')); }}>
+            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did you check or do?" aria-label="Resolution note" autoFocus />
+            <button className="btn dark" disabled={note.trim().length < 3}>Save</button>
+          </form>
+        )}
+      </span>
+      <span style={{ display: 'grid', gap: 6 }}>
+        {orderId && <a className="btn" href={`#/orders/${orderId}`}>Order</a>}
+        {!open && <button className="btn" onClick={() => setOpen(true)}>Resolve</button>}
+      </span>
+    </div>
+  );
+}

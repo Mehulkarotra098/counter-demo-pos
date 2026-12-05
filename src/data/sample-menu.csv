@@ -1,0 +1,34 @@
+name,category,price,station,variants,modifiers,aliases,available,favorite
+Chai,Chai & Coffee,30,drinks,,Less sugar:0|No sugar:0|Extra strong:0,tea|ct|cutting,yes,yes
+Masala Chai,Chai & Coffee,40,drinks,,Less sugar:0|No sugar:0,masala tea,yes,yes
+Ginger Lemon Tea,Chai & Coffee,50,drinks,,Honey:20,glt|adrak,yes,no
+Filter Coffee,Chai & Coffee,60,drinks,,Less sugar:0|No sugar:0,fc|kaapi,yes,no
+Cappuccino,Chai & Coffee,,drinks,Regular:140|Large:170,Extra shot:40|Oat milk:50,capp|capu,yes,yes
+Café Latte,Chai & Coffee,,drinks,Regular:150|Large:180,Extra shot:40|Oat milk:50|Hazelnut:30,latte,yes,no
+Americano,Chai & Coffee,130,drinks,,Extra shot:40|Cold:0,amer,yes,no
+Hot Chocolate,Chai & Coffee,170,drinks,,Marshmallows:30,hc|choco,yes,no
+Cold Coffee,Cold Drinks,,drinks,Regular:160|Large:200,Less ice:0|No ice:0|Extra shot:40|Oat milk:50|Ice cream:50,cc|cold cof,yes,yes
+Iced Lemon Tea,Cold Drinks,120,drinks,,Less ice:0|No sugar:0,ilt|iced tea,yes,no
+Fresh Lime Soda,Cold Drinks,90,drinks,,Sweet:0|Salted:0|Mixed:0,fls|nimbu soda|lime soda,yes,no
+Mango Lassi,Cold Drinks,130,drinks,,Less sugar:0,lassi|ml,yes,no
+Masala Chaas,Cold Drinks,70,drinks,,,chaas|buttermilk,yes,no
+Watermelon Juice,Cold Drinks,110,drinks,,No sugar:0,wj|tarbooz,no,no
+Paneer Sandwich,Sandwiches,190,food,,Extra cheese:30|No onion:0|Jain:0,ps|paneer sand,yes,yes
+Veg Grilled Sandwich,Sandwiches,160,food,,Extra cheese:30|No onion:0|Jain:0,vgs|veg grill,yes,no
+Bombay Masala Toast,Sandwiches,140,food,,Extra cheese:30|No green chutney:0,bmt|masala toast,yes,no
+Chicken Club Sandwich,Sandwiches,240,food,,Extra cheese:30|No mayo:0,club,yes,no
+Cheese Chilli Toast,Sandwiches,150,food,,Less chilli:0,chilli toast,yes,no
+Egg Mayo Sandwich,Sandwiches,170,food,,No onion:0,egg sand,yes,no
+Vada Pav,Snacks,40,food,,Extra chutney:0|No garlic chutney:0,vp|wada pav,yes,yes
+Samosa (2 pcs),Snacks,50,food,,Extra chutney:0,samosa,yes,no
+Veg Puff,Snacks,45,food,,,puff,yes,no
+Masala Fries,Snacks,120,food,,Peri peri:20|Cheese dip:40,fries|mf,yes,yes
+Paneer Tikka Roll,Snacks,180,food,,No onion:0|Extra paneer:40,ptr|paneer roll,yes,no
+Chicken Kathi Roll,Snacks,200,food,,No onion:0|Extra egg:20,ckr|kathi,no,no
+Pav Bhaji,Snacks,170,food,,Extra pav:30|Extra butter:20|Jain:0,pb|bhaji,yes,yes
+Poha,Breakfast,80,food,,No onion:0|Extra sev:0,poha,yes,no
+Upma,Breakfast,80,food,,,upma,no,no
+Misal Pav,Breakfast,120,food,,Extra pav:30|Less spicy:0,mp|misal,yes,no
+Brownie,Desserts,110,food,,Ice cream:50|Warm:0,brownie,yes,no
+Banana Walnut Cake,Desserts,90,food,,,bwc|banana cake,yes,no
+Gulab Jamun (2 pcs),Desserts,70,food,,Warm:0,gj|jamun,yes,no

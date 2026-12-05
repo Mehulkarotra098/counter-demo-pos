@@ -1,0 +1,41 @@
+{
+  "name": "counter-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Counter Demo: an original point-of-sale demo for Indian cafés and quick-service restaurants (synthetic data only).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc -b --pretty",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
+    "shots": "node scripts/shots.mjs",
+    "verify": "npm run typecheck && npm test && npm run build && npm run e2e"
+  },
+  "dependencies": {
+    "@fontsource/instrument-sans": "5.1.0",
+    "dexie": "4.0.10",
+    "dexie-react-hooks": "1.1.7",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.1",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "fake-indexeddb": "6.0.0",
+    "jsdom": "25.0.1",
+    "playwright": "1.63.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "vite-plugin-pwa": "0.21.1",
+    "vitest": "2.1.8",
+    "workbox-window": "7.3.0"
+  }
+}

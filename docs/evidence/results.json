@@ -1,0 +1,296 @@
+{
+  "ranAt": "2026-12-05T06:29:34.192Z",
+  "browser": "Chromium (Playwright 1.63.0)",
+  "passed": 48,
+  "total": 48,
+  "results": [
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "basket total is ₹430.50",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "kitchen tab shows the tickets live, without reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "exactly one KOT per station (2 tickets)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "change due ₹69.50 before commit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "sale saved with receipt R1-000001 and change ₹69.50",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "print requested (browser dialog stubbed as cancelled), sale unaffected",
+      "ok": true,
+      "detail": "prints called 1, sales 1, print records 1"
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "58 mm receipt preview renders narrower",
+      "ok": true,
+      "detail": "219px"
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "expected cash ₹2,430.50",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "variance shows ₹0.00",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "shift closed once",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "shift CSV reconciles: net sales 430.50, expected 2430.50, variance 0.00",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "transactions CSV has the one sale for 430.50",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "2. Tablet 1024×768, touch: basket and checkout stay reachable",
+      "name": "review payment button fully visible without scrolling",
+      "ok": true,
+      "detail": "bottom 754px"
+    },
+    {
+      "flow": "2. Tablet 1024×768, touch: basket and checkout stay reachable",
+      "name": "menu tiles are at least 44×44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "2. Tablet 1024×768, touch: basket and checkout stay reachable",
+      "name": "basket shows 2 chai + paneer = ₹262.50",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "2. Tablet 1024×768, touch: basket and checkout stay reachable",
+      "name": "touch checkout completes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
+      "name": "app reports offline-ready only after caching finished",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
+      "name": "offline reload: app shell loads from cache and the open cart is restored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
+      "name": "fonts available offline",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
+      "name": "after second offline reload the sale is still there, once",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "3. Offline: start online, lose network, reload, finish cash sale, reload, reconnect",
+      "name": "back online: same single sale, nothing duplicated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
+      "name": "double click: one sale, one tender",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
+      "name": "two tabs completing the same order: still one sale for it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
+      "name": "interrupted: confirmation never showed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
+      "name": "after reload the committed sale exists exactly once",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
+      "name": "register shows \"Last sale R1-000003\" to recover the receipt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "4. Double click, two tabs racing, and reload between commit and confirmation",
+      "name": "reopened order shows Paid with its receipt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "kitchen shows a linked ADDED TO ticket per station",
+      "ok": true,
+      "detail": "CANCEL FROM R1-K0002 / ADDED TO R1-K0002 / ADDED TO R1-K0001"
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "kitchen shows a linked CANCEL FROM ticket for the sandwich",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "search shows Cold Coffee as Sold out (not missing)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "Enter on a sold-out item adds nothing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "missing item shows \"No item matches\"",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "void creates a VOID kitchen ticket",
+      "ok": true,
+      "detail": "void tickets 1, voided orders 1"
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "refund recorded as a linked record, original sale kept",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "voided order shows its audit trail with the reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
+      "name": "close screen shows net sales ₹0.00 after the refund",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "6. Simulated UPI: pending never counts, confirm once, late payment after cash fallback is flagged",
+      "name": "pending UPI listed as an issue and not in totals",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "6. Simulated UPI: pending never counts, confirm once, late payment after cash fallback is flagged",
+      "name": "staff confirmation completes one sale",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "6. Simulated UPI: pending never counts, confirm once, late payment after cash fallback is flagged",
+      "name": "late UPI after cash fallback: no second sale",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "6. Simulated UPI: pending never counts, confirm once, late payment after cash fallback is flagged",
+      "name": "late UPI flagged as a possible double payment",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
+      "name": "missing required columns are reported",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
+      "name": "bad prices and duplicates are reported and commit is disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
+      "name": "nothing was written (menu still 33 items)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
+      "name": "valid file imports atomically (34 items)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
+      "name": "formula-like text is escaped in the CSV",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
+      "name": "orders empty state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
+      "name": "blocked storage shows a clear message instead of a broken register",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
