@@ -5,7 +5,7 @@ Run on 5 December 2026 in a Linux cloud workspace (2 CPU cores) with Node 22.23.
 Rerun everything with one command:
 
 ```bash
-npm run verify   # typecheck → unit tests → production build → browser checks
+npm run verify   # typecheck → unit tests → contrast → production build → browser checks
 ```
 
 ## Summary
@@ -15,8 +15,10 @@ npm run verify   # typecheck → unit tests → production build → browser che
 | Type check (strict, `noUncheckedIndexedAccess`) | `npm run typecheck` | Passed, 0 errors |
 | Unit and ledger tests (Vitest, fake IndexedDB) | `npm test` | **30 / 30 passed**, in 3 files |
 | Production build (PWA, service worker, precache) | `npm run build` | Passed |
-| Browser checks (Playwright, 7 flows) | `npm run e2e` | **48 / 48 passed**. The final run was repeated 3 times in a row, all green |
-| Fresh checkout (unzip source → `npm ci` → `npm run verify`) | in a new empty folder | Passed: 30/30, build, 48/48 |
+| Colour contrast of the design tokens | `npm run contrast` | **21 / 21 pairs pass** WCAG 2.2 AA (table below) |
+| Browser checks (Playwright, 8 flows) | `npm run e2e` | **82 / 82 passed** after the UI redesign (48 workflow checks + 34 redesign checks) |
+| Accessibility scans (axe-core 4.10.2, WCAG 2.0–2.2 A/AA rules) | inside `npm run e2e` | **0 violations** in 13 real screen states (`docs/evidence/axe.json`) |
+| Fresh checkout (unzip source → `npm ci` → `npm run verify`) | in a new empty folder | Passed: 30/30, contrast, build, 82/82 |
 | Lost or duplicate financial records | Asserted by raw IndexedDB counts in flows 1, 3, 4 and 6 | **None found** |
 
 Raw results are in `docs/evidence/results.json`, the screenshots are `docs/evidence/01–14*.png`, and the CSV exports produced by flow 1 are `docs/evidence/export-*.csv`.
@@ -99,6 +101,48 @@ Each browser check counts records straight from IndexedDB, without going through
 - The Orders screen shows an empty state.
 - Blocked storage shows a clear message instead of a broken register.
 
+### 8. Redesigned register (34 checks, added with the UI redesign)
+- Laptop 1366×768: four product columns, bill 382 px wide, tiles 90 px tall, quantity buttons 44×44 px, search, total and Review payment visible with no page scroll.
+- Review payment is the only filled cobalt button in the bill. Every category fits at laptop width, so there is no More control.
+- Adding an item is announced through a polite live region.
+- Options drawer opens on the right edge with the required size focused. Escape closes it, adds nothing, and returns focus to search.
+- Hold then Resume brings the order back with options and note intact (₹430.50, 2 chai).
+- Payment opens with the cash field focused. A thrown print error shows "Sale saved, but printing needs attention" and the sale exists once.
+- Long bill (14 lines): lines scroll inside the bill, the total and Review payment stay visible, the page does not scroll.
+- Tablet 1024×768: three columns, bill 336 px, search, quantities and Review payment reachable without page scroll. Hidden categories open from a labelled "More (5)" control by keyboard, and the chosen one stays on screen selected.
+- Phone 390×844: no sideways scroll. A persistent "View order · ₹231.00" button opens the order as a sheet, and closing and reopening keeps the draft. Item options open as a bottom sheet.
+- Browser zoom: at 150% (911×512) the total and Review payment are still visible. At 200% (683×384) the page scrolls normally, nothing is cut off sideways, and View order stays reachable.
+- axe-core finds no violations on: open shift, empty register, sample order, options drawer, payment, sale saved, kitchen, orders, close shift, tablet register and the phone order sheet.
+
+### Colour contrast of the tokens (`npm run contrast`)
+| Pair | Foreground | Background | Ratio | Needs | Result |
+|---|---|---|---|---|---|
+| Ink text on Surface | `#182235` | `#FFFFFF` | 15.92:1 | 4.5:1 | Pass |
+| Ink text on Canvas | `#182235` | `#F7F6F2` | 14.72:1 | 4.5:1 | Pass |
+| Muted ink on Surface | `#526078` | `#FFFFFF` | 6.36:1 | 4.5:1 | Pass |
+| Muted ink on Canvas | `#526078` | `#F7F6F2` | 5.88:1 | 4.5:1 | Pass |
+| On rail (active) on Rail | `#E7EDFA` | `#151F33` | 14.03:1 | 4.5:1 | Pass |
+| On rail, inactive labels (#B6C0D4) on Rail | `#B6C0D4` | `#151F33` | 9.00:1 | 4.5:1 | Pass |
+| White on Cobalt (primary button) | `#FFFFFF` | `#254AE4` | 6.61:1 | 4.5:1 | Pass |
+| White on Deep cobalt (hover/pressed) | `#FFFFFF` | `#1B39BE` | 8.84:1 | 4.5:1 | Pass |
+| Cobalt text on Pale cobalt (selected) | `#254AE4` | `#ECF0FF` | 5.81:1 | 4.5:1 | Pass |
+| Ink on Saffron | `#182235` | `#FFC857` | 10.35:1 | 4.5:1 | Pass |
+| Green ink on green background | `#1B6948` | `#EAF6EF` | 5.99:1 | 4.5:1 | Pass |
+| Amber ink on amber background | `#855000` | `#FFF2D6` | 6.02:1 | 4.5:1 | Pass |
+| Red ink on red background | `#A9272B` | `#FDECEE` | 6.11:1 | 4.5:1 | Pass |
+| Red text on Surface (risky action) | `#A9272B` | `#FFFFFF` | 6.97:1 | 4.5:1 | Pass |
+| Disabled label on disabled fill (exempt, shown for reference) | `#5F6B80` | `#EDEFF3` | 4.68:1 | 4.5:1 | Pass |
+| Control border on Surface | `#7B889D` | `#FFFFFF` | 3.59:1 | 3:1 | Pass |
+| Control border on Canvas | `#7B889D` | `#F7F6F2` | 3.32:1 | 3:1 | Pass |
+| Cobalt focus ring on Surface | `#254AE4` | `#FFFFFF` | 6.61:1 | 3:1 | Pass |
+| Cobalt focus ring on Canvas | `#254AE4` | `#F7F6F2` | 6.11:1 | 3:1 | Pass |
+| Cobalt selection border on Pale cobalt | `#254AE4` | `#ECF0FF` | 5.81:1 | 3:1 | Pass |
+| White focus ring on Rail | `#FFFFFF` | `#151F33` | 16.46:1 | 3:1 | Pass |
+
+axe-core also checks the contrast of every rendered state above, including disabled, selected and pending states.
+
+Screenshots of these states, captured from the running build at 2×, are in `docs/screens/`.
+
 ## Run, blocked or skipped
 
 | Item from the brief | Status | Reason |
@@ -112,6 +156,8 @@ Each browser check counts records straight from IndexedDB, without going through
 | Incumbent comparison (Petpooja, Restroworks, Gofrugal, etc.) | **Not measured** | Needs hands-on sessions with equal practice time. The script is in `docs/benchmark.md`. |
 | Restore evidence on a second device, tenant isolation, verified roles, approved tax profile | **Not applicable to the demo** | These are live-use gates (see `docs/roadmap.md`). In the demo, roles are UI only and tax is synthetic. |
 | Safari / Firefox / real Android tablet | **Not run** | Only Chromium was available. |
+| Human first-time cashier test of the redesign (4 of 5 unassisted, median time) | **Not measured** | No people were tested. The redesign has only been checked by automated layout, keyboard and accessibility checks. |
+| Real screen reader (NVDA, VoiceOver, TalkBack) | **Not run** | axe-core checks roles, names and contrast, but a person with a screen reader has not used it. |
 
 ## Release gate
 

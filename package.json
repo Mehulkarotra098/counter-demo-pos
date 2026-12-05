@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Counter Demo: an original point-of-sale demo for Indian cafés and quick-service restaurants (synthetic data only).",
+  "description": "Counter Demo: an original point-of-sale demo for Indian caf\u00e9s and quick-service restaurants (synthetic data only).",
   "engines": {
     "node": ">=20"
   },
@@ -15,7 +15,8 @@
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs",
     "shots": "node scripts/shots.mjs",
-    "verify": "npm run typecheck && npm test && npm run build && npm run e2e"
+    "verify": "npm run typecheck && npm test && npm run contrast && npm run build && npm run e2e",
+    "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-sans": "5.1.0",
@@ -29,6 +30,7 @@
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "4.3.4",
+    "axe-core": "4.10.2",
     "fake-indexeddb": "6.0.0",
     "jsdom": "25.0.1",
     "playwright": "1.63.0",

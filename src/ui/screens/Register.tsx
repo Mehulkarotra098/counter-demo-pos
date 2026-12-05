@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { getDb } from '../../db/db';
 import * as R from '../../db/repo';
 import { formatTime } from '../../domain/businessDate';
@@ -9,12 +10,22 @@ import { formatINR, formatPrice, parseRupees } from '../../domain/money';
 import { itemCount, liveLines } from '../../domain/order';
 import { searchMenu, type SearchHit } from '../../domain/search';
 import { DEMO_TAX, orderTotals } from '../../domain/tax';
-import type { MenuItem, Order, OrderLine } from '../../domain/types';
-import { ApprovalDialog, Dialog, SearchIcon } from '../components/ui';
-import { errorText, toast, useActor } from '../store';
-import { FoodArt } from './art';
-import { ItemSheet } from './ItemSheet';
+import type { KitchenTicket, MenuItem, Order, OrderLine } from '../../domain/types';
+import { FoodArt, ReceiptArt } from '../components/art';
+import { Icon } from '../components/icons';
+import { ApprovalDialog, Dialog, useMedia } from '../components/ui';
+import { announce, errorText, toast, useActor } from '../store';
+import { ItemDrawer } from './ItemSheet';
 import { PaymentDialog } from './Payment';
+
+const NARROW = '(max-width: 859px)';
+const reduceMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** A short highlight that shows what just changed. Uses the Web Animations API so it can repeat on every add. */
+function pulse(el: Element | null) {
+  if (!el || typeof (el as HTMLElement).animate !== 'function') return;
+  (el as HTMLElement).animate([{ backgroundColor: '#ECF0FF', borderColor: '#254AE4', offset: 0 }], { duration: reduceMotion() ? 250 : 600, easing: 'ease-out' });
+}
+const lineGross = (l: OrderLine) => (l.unitPrice + l.modifiers.reduce((a, m) => a + m.price, 0)) * l.qty;
 
 export function RegisterScreen() {
   const shift = useLiveQuery(() => R.getOpenShift().then((s) => s ?? null), []);
@@ -32,22 +43,22 @@ function OpenShift() {
   const last = useLiveQuery(() => getDb().shifts.where('status').equals('closed').reverse().sortBy('closedAt').then((x) => x[0] ?? null), []);
   const open = async () => {
     const p = parseRupees(floatText);
-    if (p === null) { setErr('Enter the cash in the drawer, e.g. 2000.'); return; }
+    if (p === null) { setErr('Enter the cash in the drawer, for example 2000.'); return; }
     setBusy(true);
     try { await R.openShift({ actor }, { openingFloat: p, opId: op.current }); toast('Shift open. Ring in the first order.'); } catch (e) { setErr(errorText(e)); setBusy(false); }
   };
   return (
     <div className="page" style={{ display: 'grid', placeItems: 'center' }}>
-      <form className="card stack" style={{ width: 'min(440px, 100%)', padding: 24 }} onSubmit={(e) => { e.preventDefault(); void open(); }}>
-        <div>
-          <h1 style={{ fontSize: 24 }}>Open a shift</h1>
-          <p className="hint">Count the cash in the drawer before the first sale. You are signed in as {actor.name}; switch role at the top right.</p>
+      <form className="card stack" style={{ width: 'min(440px, 100%)', padding: 24, gap: 18 }} onSubmit={(e) => { e.preventDefault(); void open(); }}>
+        <div className="stack" style={{ gap: 6 }}>
+          <h1>Open a shift</h1>
+          <p className="hint">Count the cash in the drawer before the first sale. You are signed in as {actor.name}. Switch role at the top right.</p>
         </div>
         <label className="field"><span>Opening float (cash in drawer)</span>
-          <input className="input num" style={{ fontSize: 20 }} inputMode="decimal" value={floatText} onChange={(e) => setFloatText(e.target.value)} autoFocus data-testid="float-input" />
+          <input className="input num" style={{ fontSize: 22, fontWeight: 600, minHeight: 52 }} inputMode="decimal" value={floatText} onChange={(e) => setFloatText(e.target.value)} autoFocus data-testid="float-input" />
         </label>
         {err && <p className="err" role="alert">{err}</p>}
-        <button className="btn primary big wide" disabled={busy} data-testid="open-shift">Open shift</button>
+        <button className="btn primary big wide" disabled={busy} data-testid="open-shift">{busy ? 'Opening…' : 'Open shift'}</button>
         {last?.close && <p className="hint">Last shift closed {formatTime(last.close.closedAt)} by {last.close.closedBy}: net sales {formatINR(last.close.netSales)}, variance {formatINR(last.close.variance)}.</p>}
       </form>
     </div>
@@ -61,16 +72,19 @@ function Register() {
   const settings = useLiveQuery(() => R.getSettings(), []);
   const activeId = useLiveQuery(() => R.getActiveOrderId(), []);
   const order = useLiveQuery(() => (activeId ? getDb().orders.get(activeId) : undefined), [activeId]);
+  const narrow = useMedia(NARROW);
   const [cat, setCat] = useState<string>('Favourites');
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState(0);
-  const [sheet, setSheet] = useState<{ item: MenuItem; line?: OrderLine } | null>(null);
+  const [drawer, setDrawer] = useState<{ item: MenuItem; line?: OrderLine } | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
-  const [basketOpen, setBasketOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const sending = useRef(false);
 
-  // Make sure there's always a cart (restored after reload from the saved active order).
+  // There is always a cart (restored after a reload from the saved active order).
   useEffect(() => {
     if (activeId === undefined) return;
     if (!activeId || (order && (order.held || order.status === 'completed' || order.status === 'voided'))) {
@@ -78,49 +92,61 @@ function Register() {
     }
   }, [activeId, order, ctx]);
 
-  const cats = useMemo(() => ['Favourites', ...[...new Set(menu.map((m) => m.category))], 'All'], [menu]);
-  const hits: SearchHit[] = useMemo(() => (q.trim() ? searchMenu(menu, q) : []), [menu, q]);
-  const shown: { item: MenuItem; hit?: SearchHit }[] = q.trim()
+  const cats = useMemo(() => ['Favourites', ...new Set(menu.map((m) => m.category)), 'All'], [menu]);
+  const searching = q.trim().length > 0;
+  const hits: SearchHit[] = useMemo(() => (searching ? searchMenu(menu, q) : []), [menu, q, searching]);
+  const shown: { item: MenuItem; hit?: SearchHit }[] = searching
     ? hits.map((h) => ({ item: h.item, hit: h }))
     : menu.filter((m) => (cat === 'All' ? true : cat === 'Favourites' ? m.favorite : m.category === cat)).map((item) => ({ item }));
   useEffect(() => setCursor(0), [q, cat]);
+  useEffect(() => { if (searching) document.getElementById(`tile-${shown[cursor]?.item.id}`)?.scrollIntoView({ block: 'nearest' }); }, [cursor, searching, shown]);
+  const locked = order?.status === 'awaiting_payment';
 
-  const add = useCallback(async (item: MenuItem, viaSheet = false) => {
-    if (!item.available) { toast(`${item.name} is sold out. Offer something else or mark it available in Menu.`, 'warn'); return; }
-    if (!viaSheet && item.variants.length > 1) { setSheet({ item }); return; }
+  const add = useCallback(async (item: MenuItem) => {
+    if (!item.available) { toast(`${item.name} is sold out. Offer something else, or mark it available in Menu.`, 'warn'); announce(`${item.name} is sold out.`); return; }
+    if (item.variants.length > 1) { setDrawer({ item }); return; }
+    if (locked) { toast('A UPI payment is pending for this order. Finish or cancel it first.', 'warn'); return; }
     const typed = searchRef.current?.value ?? '';
     try {
       // The first tap right after opening a shift can land before the cart exists: create it, don't drop the tap.
       const target = order ?? (await R.ensureActiveOrder(ctx));
       if (!target) return;
       await R.addItem(ctx, target.id, item.id, {});
-      // Clear the search only if the cashier hasn't already started typing the next item.
-      setQ((cur) => (cur === typed ? '' : cur));
-      searchRef.current?.focus();
+      pulse(document.getElementById(`tile-${item.id}`));
+      announce(`Added ${item.name}.`);
+      // Clear the search only if the cashier hasn't already started typing the next item, and keep typing there.
+      if (typed) { setQ((cur) => (cur === typed ? '' : cur)); searchRef.current?.focus(); }
     } catch (e) { toast(errorText(e), 'bad'); }
-  }, [order, ctx]);
+  }, [order, ctx, locked]);
 
   const send = useCallback(async () => {
     if (!order || sending.current) return;
+    if (locked) return;
     if (kitchenDelta(order.lines).length === 0) { toast('Nothing new for the kitchen.'); return; }
     sending.current = true;
     try {
       const t = await R.sendToKitchen(ctx, order.id, newId('op'));
       toast(`Sent to kitchen: ${t.map((x) => `${x.code} (${x.station}${x.kind !== 'new' ? `, ${x.kind}` : ''})`).join(', ')}`);
+      announce('Sent to the kitchen.');
     } catch (e) { toast(errorText(e), 'bad'); } finally { sending.current = false; }
-  }, [order, ctx]);
+  }, [order, ctx, locked]);
 
   const canPay = !!order && liveLines(order).length > 0;
-  const review = useCallback(() => { if (canPay && order) setPayingId(order.id); }, [canPay, order]);
+  const review = useCallback(() => { if (canPay && order) { setSheetOpen(false); setPayingId(order.id); } }, [canPay, order]);
+  const pickCat = (c: string) => { setCat(c); setQ(''); gridRef.current?.scrollTo({ top: 0 }); };
 
-  // Keyboard: "/" search, ↑↓ + Enter pick, Ctrl+Enter send to kitchen, F8 review payment. Never active under a dialog.
+  // Keyboard: "/" or just start typing to search, ↑↓ + Enter to pick, Ctrl+Enter sends to the kitchen, F8 reviews payment.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
-      const inField = (e.target as HTMLElement)?.matches?.('input, textarea, select');
+      const t = e.target as HTMLElement | null;
+      const inField = !!t?.matches?.('input, textarea, select, [contenteditable="true"]');
       if (e.key === '/' && !inField) { e.preventDefault(); searchRef.current?.focus(); return; }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void send(); return; }
-      if (e.key === 'F8') { e.preventDefault(); review(); }
+      if (e.key === 'F8') { e.preventDefault(); review(); return; }
+      if (!inField && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key)) {
+        e.preventDefault(); searchRef.current?.focus(); setQ((cur) => cur + e.key);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -129,74 +155,222 @@ function Register() {
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setCursor((c) => Math.min(c + 1, Math.max(0, shown.length - 1))); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)); }
-    else if (e.key === 'Escape') { setQ(''); }
+    else if (e.key === 'Escape') { if (q) { e.preventDefault(); setQ(''); } }
     else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      if (!q.trim()) return; // Enter on an empty search never adds anything
+      if (!searching) return; // Enter on an empty search never adds anything
       const pick = shown[cursor]?.item;
       if (!pick) return;
-      if (e.shiftKey && pick.available) setSheet({ item: pick }); else void add(pick);
+      if (e.shiftKey && pick.available) setDrawer({ item: pick }); else void add(pick);
     }
   };
 
+  const totals = order ? orderTotals(liveLines(order), DEMO_TAX, order.discount) : null;
+  const editLine = (line: OrderLine) => { const it = menu.find((m) => m.id === line.itemId); if (it) setDrawer({ item: it, line }); };
+  const bill = (inSheet: boolean) => order && (
+    <Bill order={order} inSheet={inSheet} onClose={() => setSheetOpen(false)} onEdit={editLine} onSend={send} onReview={review} />
+  );
+  const density = settings?.density === 'compact' ? 'compact' : 'standard';
+
   return (
-    <div className={`register density-${settings?.density ?? 'compact'}`}>
-      <nav className="cats" aria-label="Menu categories">
-        {cats.map((c) => <button key={c} aria-pressed={!q && cat === c} onClick={() => { setCat(c); setQ(''); }}>{c === 'Favourites' ? '★ Favourites' : c}<small>{c === 'All' ? menu.length : c === 'Favourites' ? menu.filter((m) => m.favorite).length : menu.filter((m) => m.category === c).length}</small></button>)}
-      </nav>
-      <section className="menu" aria-label="Menu">
-        <div className="menu-top">
+    <div className={`register density-${density}`}>
+      <section className="catalogue" aria-label="Menu">
+        <div className="cat-top">
+          {order && (
+            <div className="seg" role="group" aria-label="Order type">
+              <button type="button" aria-pressed={order.type === 'takeaway'} disabled={locked} onClick={() => R.setOrderType(ctx, order.id, 'takeaway').catch((er) => toast(errorText(er), 'bad'))}>Takeaway</button>
+              <button type="button" aria-pressed={order.type === 'dine-in'} disabled={locked} onClick={() => R.setOrderType(ctx, order.id, 'dine-in', order.tableLabel || 'T1').catch((er) => toast(errorText(er), 'bad'))}>Dine-in</button>
+            </div>
+          )}
+          {order?.type === 'dine-in' && (
+            <label className="table-field"><span>Table</span>
+              <input className="input" value={order.tableLabel} disabled={locked} maxLength={6} onChange={(e) => R.setOrderType(ctx, order.id, 'dine-in', e.target.value).catch((er) => toast(errorText(er), 'bad'))} data-testid="table-input" />
+            </label>
+          )}
           <div className="search">
-            <SearchIcon />
-            <label className="sr" htmlFor="menu-search">Search menu</label>
-            <input id="menu-search" ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onSearchKey} placeholder="Search: name, alias (cc) or initials (ps)"
-              autoComplete="off" role="combobox" aria-expanded={!!q} aria-controls="menu-grid" aria-activedescendant={q && shown[cursor] ? `tile-${shown[cursor]!.item.id}` : undefined} data-testid="search" />
-            <span className="kbdhint" aria-hidden="true"><kbd>/</kbd> search <kbd>↵</kbd> add</span>
+            <Icon name="search" />
+            <label className="sr" htmlFor="menu-search">Search items</label>
+            <input id="menu-search" ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onSearchKey} placeholder="Search items" autoComplete="off" spellCheck={false}
+              role="combobox" aria-expanded={searching} aria-controls="menu-grid" aria-autocomplete="list" aria-describedby="search-help"
+              aria-activedescendant={searching && shown[cursor] ? `tile-${shown[cursor]!.item.id}` : undefined} data-testid="search" />
+            <span id="search-help" className="sr">Type a name, an alias like cc, or initials like ps. Arrow keys move through results, Enter adds, Shift Enter opens options.</span>
+            <span className="keys">
+              {q ? <button type="button" className="clear" aria-label="Clear search" onClick={() => { setQ(''); searchRef.current?.focus(); }}><Icon name="close" size={18} /></button>
+                : <><kbd>/</kbd><span className="lbl">to search</span></>}
+            </span>
           </div>
+          <button type="button" className="iconbtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => setShowKeys(true)}><Icon name="keyboard" /></button>
         </div>
-        <div className="cat-chips" role="group" aria-label="Menu categories">
-          {cats.map((c) => <button key={c} aria-pressed={!q && cat === c} onClick={() => { setCat(c); setQ(''); }}>{c === 'Favourites' ? '★ Favourites' : c}</button>)}
-        </div>
-        {q && shown.length === 0 ? (
-          <div className="empty" role="status"><b>No item matches “{q}”.</b><span>Check the spelling, try initials (ps = Paneer Sandwich), or add it in Menu.</span></div>
+        <CategoryStrip cats={cats} active={searching ? null : cat} current={cat} onPick={pickCat} />
+        {searching && <p className="results-note" aria-live="polite">{shown.length === 0 ? '' : `${shown.length} ${shown.length === 1 ? 'match' : 'matches'} for “${q.trim()}”. ↑ ↓ to choose, Enter to add.`}</p>}
+        {searching && shown.length === 0 ? (
+          <div className="no-results" role="status">
+            <Icon name="search" size={28} />
+            <b>No item matches “{q}”.</b>
+            <span>Check the spelling, try initials (ps for Paneer Sandwich) or an alias (cc for Cold Coffee).</span>
+            <button type="button" className="btn" onClick={() => { setQ(''); searchRef.current?.focus(); }}>Clear search</button>
+          </div>
         ) : (
-          <div className="grid" id="menu-grid" role="listbox" aria-label={q ? `Results for ${q}` : cat}>
+          <div className="grid" id="menu-grid" ref={gridRef} role={searching ? 'listbox' : 'group'} aria-label={searching ? `Results for ${q}` : `${cat} items`}>
             {shown.map(({ item, hit }, i) => (
-              <button key={item.id} id={`tile-${item.id}`} role="option" aria-selected={!!q && i === cursor} className={`tile ${!item.available ? 'out' : ''} ${q && i === cursor ? 'active' : ''}`}
-                onClick={() => void add(item)} onContextMenu={(e) => { e.preventDefault(); if (item.available) setSheet({ item }); }}
-                aria-label={`${item.name}, ${formatPrice(item.price)}${item.available ? '' : ', sold out'}`} data-testid={`tile-${item.name}`}>
-                {settings?.images && <span className="art" aria-hidden="true"><FoodArt category={item.category} name={item.name} /></span>}
-                {item.favorite && <span className="fav" aria-hidden="true">★</span>}
-                <span className="nm">{item.name}</span>
-                {hit && (hit.reason === 'alias' || hit.reason === 'initials') && <span className="why">{hit.reason === 'alias' ? `alias “${hit.alias}”` : 'initials'}</span>}
-                <span className="meta">{item.variants.length > 1 ? `${item.variants.length} sizes` : item.modifiers.length ? `${item.modifiers.length} options` : item.category}</span>
-                <span className="pr"><span className="num">{item.variants.length > 1 ? `from ${formatPrice(item.price)}` : formatPrice(item.price)}</span>{!item.available && <span className="pill bad">Sold out</span>}</span>
-              </button>
+              <Tile key={item.id} item={item} hit={hit} searching={searching} active={searching && i === cursor}
+                onAdd={() => void add(item)} onOptions={() => { if (item.available) setDrawer({ item }); }} />
             ))}
           </div>
         )}
+        <Guide order={order} />
       </section>
-      {order && <Basket order={order} open={basketOpen} onEdit={(line) => { const it = menu.find((m) => m.id === line.itemId); if (it) setSheet({ item: it, line }); }} onSend={send} onReview={review} />}
-      {order && (
-        <div className="mobilebar">
-          <button className="btn" onClick={() => setBasketOpen((x) => !x)} aria-expanded={basketOpen}>Basket ({itemCount(order)})</button>
-          <span className="num" style={{ fontWeight: 700, marginLeft: 'auto' }}>{formatINR(orderTotals(liveLines(order), DEMO_TAX, order.discount).total)}</span>
-          <button className="btn primary" onClick={review} disabled={!canPay}>Pay</button>
-        </div>
+
+      {!narrow && bill(false)}
+      {narrow && order && totals && (
+        <button type="button" className="vieworder" onClick={() => setSheetOpen(true)} aria-haspopup="dialog" data-testid="view-order">
+          <span>View order · <span className="num">{formatINR(totals.total)}</span></span>
+          <span className="cnt">{itemCount(order)} {itemCount(order) === 1 ? 'item' : 'items'}</span>
+        </button>
       )}
-      {sheet && order && (
-        <ItemSheet item={sheet.item} line={sheet.line} onClose={() => { setSheet(null); searchRef.current?.focus(); }}
+      {narrow && sheetOpen && order && (
+        <Dialog title="Current order" variant="sheet" className="bill-sheet" plain onClose={() => setSheetOpen(false)}>{bill(true)}</Dialog>
+      )}
+
+      {drawer && order && (
+        <ItemDrawer item={drawer.item} line={drawer.line} narrow={narrow} onClose={() => setDrawer(null)}
           onAdd={async (c) => {
             const typed = searchRef.current?.value ?? '';
             try {
-              if (sheet.line) await R.editLine(ctx, order.id, sheet.line.id, sheet.item.id, c);
-              else await R.addItem(ctx, order.id, sheet.item.id, c);
-              setQ((cur) => (cur === typed ? '' : cur));
+              if (drawer.line) await R.editLine(ctx, order.id, drawer.line.id, drawer.item.id, c);
+              else { await R.addItem(ctx, order.id, drawer.item.id, c); announce(`Added ${drawer.item.name}.`); }
+              if (typed) setQ((cur) => (cur === typed ? '' : cur));
             } catch (e) { toast(errorText(e), 'bad'); throw e; }
           }} />
       )}
-      {payingId && <PaymentHost orderId={payingId} onClose={() => setPayingId(null)} onNewOrder={() => { setPayingId(null); searchRef.current?.focus(); }} />}
-      <Guide order={order} />
+      {payingId && <PaymentHost orderId={payingId} onClose={() => setPayingId(null)} onNewOrder={() => { setPayingId(null); }} />}
+      {showKeys && <ShortcutsDialog onClose={() => setShowKeys(false)} />}
+    </div>
+  );
+}
+
+function Tile({ item, hit, searching, active, onAdd, onOptions }: { item: MenuItem; hit?: SearchHit | undefined; searching: boolean; active: boolean; onAdd: () => void; onOptions: () => void }) {
+  const sized = item.variants.length > 1;
+  const from = sized ? Math.min(...item.variants.map((v) => v.price)) : item.price;
+  const price = sized ? `from ${formatPrice(from)}` : formatPrice(item.price);
+  const meta = sized ? `${item.variants.length} sizes` : item.modifiers.length ? `${item.modifiers.length} ${item.modifiers.length === 1 ? 'option' : 'options'}` : '';
+  return (
+    <button type="button" id={`tile-${item.id}`} role={searching ? 'option' : undefined} aria-selected={searching ? active : undefined}
+      className={`tile ${item.available ? '' : 'out'} ${active ? 'cursor' : ''}`} aria-disabled={item.available ? undefined : true}
+      aria-label={`${item.name}, ${price}${sized ? ', choose a size' : ''}${item.available ? '' : ', sold out'}`} title={item.name}
+      onClick={onAdd} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); onOptions(); } }}
+      onContextMenu={(e) => { e.preventDefault(); onOptions(); }} data-testid={`tile-${item.name}`}>
+      <span className="nm">{item.name}</span>
+      <FoodArt name={item.name} />
+      <span className="foot">
+        <span className="pr">{price}</span>
+        {hit && (hit.reason === 'alias' || hit.reason === 'initials') && <span className="why">{hit.reason === 'alias' ? `“${hit.alias}”` : 'initials'}</span>}
+        {meta && !hit && <span className="meta">{meta}</span>}
+        {item.available ? <span className="add" aria-hidden="true"><Icon name="plus" size={16} /></span> : <span className="soldout">Sold out</span>}
+      </span>
+    </button>
+  );
+}
+
+/** One row of categories. Whatever doesn't fit goes behind a labelled "More" button that works by touch and keyboard. */
+function CategoryStrip({ cats, active, current, onPick }: { cats: string[]; active: string | null; current: string; onPick: (c: string) => void }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<string[]>(cats);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    const meas = measureRef.current;
+    if (!wrap || !meas) return;
+    const compute = () => {
+      const cs = getComputedStyle(wrap);
+      const avail = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const kids = [...meas.children] as HTMLElement[];
+      const widths = kids.slice(0, cats.length).map((k) => k.offsetWidth);
+      const moreW = kids[cats.length]?.offsetWidth ?? 120;
+      const gap = 8;
+      const all = widths.reduce((a, w) => a + w, 0) + gap * (widths.length - 1);
+      if (all <= avail) { setVisible(cats); return; }
+      // Keep the current category on screen, then fill left to right; the rest go under "More".
+      const ci = Math.max(0, cats.indexOf(current));
+      let budget = avail - moreW - gap - (widths[ci] ?? 0);
+      const keep = new Set<number>([ci]);
+      for (let i = 0; i < cats.length; i++) {
+        if (i === ci) continue;
+        const w = (widths[i] ?? 0) + gap;
+        if (w > budget) break;
+        keep.add(i); budget -= w;
+      }
+      setVisible(cats.filter((_, i) => keep.has(i)));
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(wrap);
+    document.fonts?.ready.then(compute).catch(() => {});
+    return () => ro.disconnect();
+  }, [cats, current]);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!popRef.current?.contains(e.target as Node) && !moreRef.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+
+  const hidden = cats.filter((c) => !visible.includes(c));
+  const chip = (c: string, extra: React.ComponentProps<'button'> = {}) => (
+    <button key={c} type="button" className="cat" aria-pressed={active === c} onClick={() => onPick(c)} {...extra}>
+      {c === 'Favourites' && <Icon name="star" size={18} />}{c}
+    </button>
+  );
+  const pickFromMore = (c: string) => {
+    setOpen(false);
+    onPick(c);
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`cat-${c}`)?.focus()));
+  };
+  const onPopKey = (e: React.KeyboardEvent) => {
+    const items = [...(popRef.current?.querySelectorAll('button') ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); moreRef.current?.focus(); }
+    else if (e.key === 'Tab') setOpen(false);
+  };
+  return (
+    <div className="cats" ref={wrapRef} role="group" aria-label="Menu categories">
+      <div className="measure" ref={measureRef} aria-hidden="true">
+        {cats.map((c) => <span key={c} className="cat">{c === 'Favourites' && <Icon name="star" size={18} />}{c}</span>)}
+        <span className="cat">More (8) <Icon name="chevronDown" size={18} /></span>
+      </div>
+      {cats.filter((c) => visible.includes(c)).map((c) => chip(c, { id: `cat-${c}` }))}
+      {hidden.length > 0 && (
+        <div className="cat-more">
+          <button ref={moreRef} type="button" className="cat" aria-expanded={open} aria-controls="cat-more-list" data-testid="cat-more"
+            aria-label={`More categories (${hidden.length})`}
+            onClick={() => { setOpen((o) => !o); }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' || ((e.key === 'Enter' || e.key === ' ') && !open)) {
+                e.preventDefault();
+                flushSync(() => setOpen(true)); // render the list now so focus can move into it within this key press
+                popRef.current?.querySelector('button')?.focus();
+              }
+            }}>
+            More ({hidden.length}) <Icon name="chevronDown" size={18} />
+          </button>
+          {open && (
+            <div className="cat-pop" id="cat-more-list" ref={popRef} role="group" aria-label="More categories" onKeyDown={onPopKey}>
+              {hidden.map((c) => (
+                <button key={c} type="button" aria-pressed={active === c} onClick={() => pickFromMore(c)}>
+                  {c === 'Favourites' && <Icon name="star" size={18} />}{c}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -208,87 +382,72 @@ function PaymentHost({ orderId, onClose, onNewOrder }: { orderId: string; onClos
   return <PaymentDialog order={order} onClose={onClose} onNewOrder={onNewOrder} />;
 }
 
-function Basket({ order, open, onEdit, onSend, onReview }: { order: Order; open: boolean; onEdit: (l: OrderLine) => void; onSend: () => void; onReview: () => void }) {
+function Bill({ order, inSheet, onClose, onEdit, onSend, onReview }: {
+  order: Order; inSheet: boolean; onClose: () => void; onEdit: (l: OrderLine) => void; onSend: () => void; onReview: () => void;
+}) {
   const actor = useActor();
   const ctx = { actor };
   const totals = orderTotals(liveLines(order), DEMO_TAX, order.discount);
   const unsent = unsentCount(order.lines);
   const held = useLiveQuery(() => getDb().orders.filter((o) => o.held && o.status !== 'completed' && o.status !== 'voided').toArray(), []) ?? [];
-  const lastSale = useLiveQuery(() => getDb().sales.orderBy('createdAt').last(), []);
+  const tickets = useLiveQuery(() => getDb().tickets.where('orderId').equals(order.id).sortBy('createdAt'), [order.id]) ?? [];
   const pending = order.status === 'awaiting_payment';
+  const locked = pending;
+  const hasLines = liveLines(order).length > 0;
   const [dlg, setDlg] = useState<null | 'discount' | 'void' | 'held'>(null);
   const [disc, setDisc] = useState<{ kind: 'percent' | 'fixed'; text: string }>({ kind: 'percent', text: '10' });
   const run = (fn: () => Promise<unknown>) => fn().catch((e) => toast(errorText(e), 'bad'));
-  const locked = pending;
   const discValue = disc.kind === 'percent' ? Math.round(Number(disc.text) * 100) : parseRupees(disc.text) ?? NaN;
+  const mountedAt = useRef(Date.now());
+  const ident = `${order.type === 'dine-in' ? `Table ${order.tableLabel || '—'}` : 'Takeaway'} · ${order.token ? `Token ${order.token}` : 'New'}`;
 
   return (
-    <aside className={`basket ${open ? 'open' : ''}`} aria-label="Current order">
-      <div className="basket-h">
-        <div className="row">
-          <div className="seg" role="group" aria-label="Order type">
-            <button aria-pressed={order.type === 'takeaway'} disabled={locked} onClick={() => run(() => R.setOrderType(ctx, order.id, 'takeaway'))}>Takeaway</button>
-            <button aria-pressed={order.type === 'dine-in'} disabled={locked} onClick={() => run(() => R.setOrderType(ctx, order.id, 'dine-in', order.tableLabel || 'T1'))}>Dine-in</button>
-          </div>
-          {order.type === 'dine-in' && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="sr">Table</span>
-              <input className="input" style={{ width: 70, minHeight: 40 }} value={order.tableLabel} disabled={locked} aria-label="Table label" onChange={(e) => run(() => R.setOrderType(ctx, order.id, 'dine-in', e.target.value))} />
-            </label>
-          )}
-          <span className="token">{order.token ? `Token ${order.token}` : 'New order'}</span>
+    <aside className="bill" aria-label="Current order">
+      <div className="bill-h">
+        <div className="bill-title">
+          <h2>Current order</h2>
+          <span className="ident" data-testid="order-ident">{ident}</span>
+          {inSheet && <button type="button" className="iconbtn ghost sheet-close" aria-label="Close order view" onClick={onClose}><Icon name="close" /></button>}
         </div>
-        <div className="row" style={{ fontSize: 13 }}>
-          {held.length > 0 && <button className="btn ghost" style={{ minHeight: 36, padding: '0 8px' }} onClick={() => setDlg('held')}>Held orders ({held.length})</button>}
-          {lastSale && <a href={`#/orders/${lastSale.orderId}`} className="hint" style={{ marginLeft: 'auto' }}>Last sale {lastSale.receiptNo} · {formatTime(lastSale.createdAt)}</a>}
+        <div className="bill-tools" role="group" aria-label="Order actions">
+          <button type="button" className="btn ghost" disabled={locked || !hasLines} onClick={() => run(() => R.holdOrder(ctx, order.id).then(() => { toast('Order held. Find it under Held.'); announce('Order held.'); }))}><Icon name="hold" size={18} />Hold</button>
+          <button type="button" className="btn ghost" disabled={locked || !hasLines} onClick={() => setDlg('discount')}><Icon name="discount" size={18} />Discount</button>
+          <button type="button" className="btn ghost" disabled={locked || order.lines.length === 0} onClick={() => setDlg('void')}><Icon name="void" size={18} />Void order</button>
+          {held.length > 0 && <button type="button" className="btn ghost push" onClick={() => setDlg('held')} data-testid="held-orders"><Icon name="held" size={18} />Held ({held.length})</button>}
         </div>
-        {pending && <div className="banner warn" role="status">UPI payment pending. <button className="btn" onClick={onReview}>Open payment</button></div>}
+        {pending && <div className="banner warn" role="status"><Icon name="alert" size={18} /><span>UPI payment pending</span><button type="button" className="btn sm" onClick={onReview}>Open payment</button></div>}
       </div>
-      <div className="lines" aria-live="polite">
+      <div className="bill-lines" aria-label="Order lines" tabIndex={-1}>
         {order.lines.length === 0 ? (
-          <div className="empty"><b>No items yet</b><span>Tap an item, or press <kbd>/</kbd> and type “cc” for Cold Coffee.</span></div>
-        ) : order.lines.map((l) => {
-          const mods = l.modifiers.map((m) => (m.price ? `${m.name} +${formatPrice(m.price)}` : m.name));
-          const pendingQty = l.qty - l.sentQty;
-          return (
-            <div key={l.id} className={`line ${l.qty === 0 ? 'cancelled' : ''}`} data-testid={`line-${l.name}`}>
-              <div>
-                <div className="nm">{l.name}{l.variantName ? ` · ${l.variantName}` : ''}</div>
-                {mods.length > 0 && <div className="sub">{mods.join(' · ')}</div>}
-                {l.note && <div className="note">“{l.note}”</div>}
-              </div>
-              <div className="amt num">{formatINR((l.unitPrice + l.modifiers.reduce((a, m) => a + m.price, 0)) * l.qty)}</div>
-              <div className="qty">
-                <button className="iconbtn" aria-label={`One less ${l.name}`} disabled={locked || l.qty === 0} onClick={() => run(() => R.changeQty(ctx, order.id, l.id, l.qty - 1))}>−</button>
-                <span className="n num" aria-label={`Quantity ${l.qty}`}>{l.qty}</span>
-                <button className="iconbtn" aria-label={`One more ${l.name}`} disabled={locked} onClick={() => run(() => R.changeQty(ctx, order.id, l.id, l.qty + 1))}>+</button>
-                {l.sentQty === 0 && !locked && <button className="btn ghost" style={{ minHeight: 40, padding: '0 10px' }} onClick={() => onEdit(l)}>Options / note</button>}
-                <span style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
-                  {l.sentQty > 0 && <span className="tag sent">Sent {l.sentQty}</span>}
-                  {pendingQty > 0 && l.sentQty > 0 && <span className="tag pend">+{pendingQty} not sent</span>}
-                  {pendingQty < 0 && <span className="tag pend">Cancel {-pendingQty} not sent</span>}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="basket-f">
-        <dl className="sums">
-          <dt>Subtotal</dt><dd className="num" style={{ margin: 0, textAlign: 'right' }}>{formatINR(totals.subtotal)}</dd>
-          {order.discount && <><dt className="disc">Discount · {order.discount.kind === 'percent' ? `${order.discount.value / 100}%` : formatINR(order.discount.value)} <button className="btn ghost" style={{ minHeight: 28, padding: '0 6px', fontSize: 12 }} disabled={locked} onClick={() => run(() => R.removeDiscount(ctx, order.id))}>remove</button></dt><dd className="num disc" style={{ margin: 0, textAlign: 'right' }}>−{formatINR(totals.discount)}</dd></>}
-          <dt>Synthetic tax 5%</dt><dd className="num" style={{ margin: 0, textAlign: 'right' }}>{formatINR(totals.tax)}</dd>
-          <dt className="total">Total</dt><dd className="total num" style={{ margin: 0, textAlign: 'right' }} data-testid="basket-total">{formatINR(totals.total)}</dd>
-        </dl>
-        <div className="acts">
-          <button className="btn" disabled={locked || liveLines(order).length === 0} onClick={() => run(() => R.holdOrder(ctx, order.id).then(() => toast('Order held. Recover it from "Held orders".')))}>Hold</button>
-          <button className="btn dark" disabled={locked || unsent === 0} onClick={onSend} data-testid="send-kitchen">Send to kitchen{unsent ? ` (${unsent})` : ''} <kbd>Ctrl ↵</kbd></button>
-          <div style={{ display: 'flex', gap: 8, gridColumn: '1 / -1' }}>
-            <button className="btn" style={{ flex: 1 }} disabled={locked || liveLines(order).length === 0} onClick={() => setDlg('discount')}>Discount</button>
-            <button className="btn danger" style={{ flex: 1 }} disabled={locked || order.lines.length === 0} onClick={() => setDlg('void')}>Void order</button>
+          <div className="bill-empty">
+            <ReceiptArt size={76} />
+            <b>Add an item to start the order</b>
+            <span>Tap a dish, or start typing: <b>cc</b> finds Cold Coffee.</span>
           </div>
-          <button className="btn primary big pay" disabled={liveLines(order).length === 0} onClick={onReview} data-testid="review-payment">
-            {pending ? 'Resume payment' : 'Review payment'} · <span className="num">{formatINR(totals.total)}</span> <kbd>F8</kbd>
+        ) : order.lines.map((l) => <BillLine key={l.id} line={l} locked={locked} fresh={Date.now() - mountedAt.current > 400} onEdit={() => onEdit(l)} orderId={order.id} />)}
+      </div>
+      <div className="bill-f">
+        {tickets.length > 0 && <KitchenState tickets={tickets} unsent={unsent} />}
+        <dl className="sums">
+          <dt>Subtotal</dt><dd>{formatINR(totals.subtotal)}</dd>
+          {order.discount && <>
+            <dt className="disc">Discount {order.discount.kind === 'percent' ? `${order.discount.value / 100}%` : formatINR(order.discount.value)}
+              <button type="button" className="linkbtn" disabled={locked} onClick={() => run(() => R.removeDiscount(ctx, order.id))}>Remove</button></dt>
+            <dd>−{formatINR(totals.discount)}</dd>
+          </>}
+          <dt>{DEMO_TAX.label}</dt><dd>{formatINR(totals.tax)}</dd>
+        </dl>
+        <div className="total-row"><span>Total</span><strong data-testid="basket-total">{formatINR(totals.total)}</strong></div>
+        <div className="bill-acts">
+          <button type="button" className="btn send" disabled={locked || unsent === 0} onClick={onSend} data-testid="send-kitchen">
+            <span className="lbl"><Icon name="bell" />{unsent === 0 && tickets.length > 0 ? 'Sent to kitchen' : 'Send to kitchen'}</span>
+            <span className="lbl">{unsent > 0 && <span className="tag pend">{unsent} new</span>}<kbd>Ctrl ↵</kbd></span>
           </button>
+          <button type="button" className="btn primary big paybtn" disabled={!hasLines} onClick={onReview} data-testid="review-payment" aria-describedby={hasLines ? undefined : 'pay-why'}>
+            <span>{pending ? 'Resume payment' : 'Review payment'}</span>
+            <span className="amt"><span className="num">{formatINR(totals.total)}</span><kbd>F8</kbd></span>
+          </button>
+          {!hasLines && <span id="pay-why" className="sr">Add an item before reviewing payment.</span>}
         </div>
       </div>
       {dlg === 'discount' && (
@@ -296,8 +455,8 @@ function Basket({ order, open, onEdit, onSend, onReview }: { order: Order; open:
           canConfirm={Number.isFinite(discValue) && discValue > 0} onClose={() => setDlg(null)}
           extra={<div style={{ display: 'flex', gap: 10, alignItems: 'end' }}>
             <div className="seg" role="group" aria-label="Discount type">
-              <button type="button" aria-pressed={disc.kind === 'percent'} onClick={() => setDisc({ kind: 'percent', text: '10' })}>%</button>
-              <button type="button" aria-pressed={disc.kind === 'fixed'} onClick={() => setDisc({ kind: 'fixed', text: '50' })}>₹</button>
+              <button type="button" aria-pressed={disc.kind === 'percent'} onClick={() => setDisc({ kind: 'percent', text: '10' })}>% off</button>
+              <button type="button" aria-pressed={disc.kind === 'fixed'} onClick={() => setDisc({ kind: 'fixed', text: '50' })}>₹ off</button>
             </div>
             <label className="field" style={{ flex: 1 }}><span>{disc.kind === 'percent' ? 'Percent off' : 'Rupees off'}</span>
               <input className="input num" inputMode="decimal" value={disc.text} onChange={(e) => setDisc({ ...disc, text: e.target.value })} />
@@ -306,16 +465,17 @@ function Basket({ order, open, onEdit, onSend, onReview }: { order: Order; open:
           onConfirm={(reason, approvedBy) => R.applyDiscount(ctx, order.id, { kind: disc.kind, value: discValue, reason, approvedBy })} />
       )}
       {dlg === 'void' && (
-        <ApprovalDialog title="Void this order" danger description={order.lines.some((l) => l.sentQty > 0) ? 'The kitchen will get a VOID ticket so they stop making it. The order stays on record.' : 'Nothing was sent to the kitchen. The order stays on record as voided.'}
+        <ApprovalDialog title="Void this order" danger description={order.lines.some((l) => l.sentQty > 0) ? 'The kitchen gets a VOID ticket so they stop making it. The order stays on record.' : 'Nothing was sent to the kitchen. The order stays on record as voided.'}
           confirmLabel="Void order" onClose={() => setDlg(null)}
           onConfirm={async (reason, approvedBy) => { await R.voidOrder(ctx, { orderId: order.id, reason, approvedBy, opId: newId('op') }); toast('Order voided.'); }} />
       )}
       {dlg === 'held' && (
-        <Dialog title="Held orders" onClose={() => setDlg(null)}>
+        <Dialog title="Held orders" description="Resume one to bring its lines back to the register." onClose={() => setDlg(null)}>
           {held.map((h) => (
             <div className="issue" key={h.id} style={{ gridTemplateColumns: '1fr auto' }}>
-              <span><b>{h.token ? `Token ${h.token}` : 'No token'}</b> · {itemCount(h)} items · {formatINR(orderTotals(liveLines(h), DEMO_TAX, h.discount).total)}<br /><span className="hint">{liveLines(h).map((l) => `${l.qty}× ${l.name}`).join(', ')} · held {formatTime(h.updatedAt)}</span></span>
-              <button className="btn primary" onClick={() => run(async () => { await R.resumeOrder(ctx, h.id); setDlg(null); })}>Resume</button>
+              <span><b>{h.token ? `Token ${h.token}` : 'No token yet'}</b> · {itemCount(h)} items · <span className="num">{formatINR(orderTotals(liveLines(h), DEMO_TAX, h.discount).total)}</span><br />
+                <span className="hint">{liveLines(h).map((l) => `${l.qty}× ${l.name}`).join(', ')} · held {formatTime(h.updatedAt)}</span></span>
+              <button type="button" className="btn primary" onClick={() => run(async () => { await R.resumeOrder(ctx, h.id); setDlg(null); announce('Held order resumed.'); })}>Resume</button>
             </div>
           ))}
           {held.length === 0 && <p className="hint">No held orders.</p>}
@@ -325,27 +485,107 @@ function Basket({ order, open, onEdit, onSend, onReview }: { order: Order; open:
   );
 }
 
+function BillLine({ line: l, locked, fresh, onEdit, orderId }: { line: OrderLine; locked: boolean; fresh: boolean; onEdit: () => void; orderId: string }) {
+  const actor = useActor();
+  const ref = useRef<HTMLDivElement>(null);
+  const prevQty = useRef<number | null>(null);
+  useEffect(() => {
+    if ((prevQty.current === null && fresh) || (prevQty.current !== null && prevQty.current !== l.qty)) { pulse(ref.current); ref.current?.scrollIntoView({ block: 'nearest' }); }
+    prevQty.current = l.qty;
+  }, [l.qty]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mods = [l.variantName, ...l.modifiers.map((m) => (m.price ? `${m.name} +${formatPrice(m.price)}` : m.name))].filter(Boolean) as string[];
+  const pendingQty = l.qty - l.sentQty;
+  const editable = l.sentQty === 0 && !locked && l.qty > 0;
+  const change = (qty: number) => R.changeQty({ actor }, orderId, l.id, qty).then(() => announce(qty === 0 ? `${l.name} removed.` : `${l.name}, quantity ${qty}.`)).catch((e) => toast(errorText(e), 'bad'));
+  const body = <>
+    <span className="bl-name">{l.name}{editable && <Icon name="edit" size={15} />}</span>
+    {mods.length > 0 && <span className="bl-mods">{mods.join(' · ')}</span>}
+    {l.note && <span className="bl-note">“{l.note}”</span>}
+    {(l.sentQty > 0 || pendingQty < 0) && (
+      <span className="bl-tags">
+        {l.sentQty > 0 && <span className="tag">Sent {l.sentQty}</span>}
+        {pendingQty > 0 && l.sentQty > 0 && <span className="tag pend">+{pendingQty} not sent</span>}
+        {pendingQty < 0 && <span className="tag pend">Cancel {-pendingQty} not sent</span>}
+      </span>
+    )}
+  </>;
+  return (
+    <div ref={ref} className={`bl ${l.qty === 0 ? 'cancelled' : ''}`} data-testid={`line-${l.name}`}>
+      {editable
+        ? <button type="button" className="bl-item" onClick={onEdit} aria-label={`${l.name}${mods.length ? `, ${mods.join(', ')}` : ''}${l.note ? `, note ${l.note}` : ''}. Edit options and note`}>{body}</button>
+        : <div className="bl-item">{body}</div>}
+      <div className="stepper" role="group" aria-label={`${l.name} quantity ${l.qty}`}>
+        <button type="button" aria-label={`One less ${l.name}`} disabled={locked || l.qty === 0} onClick={() => void change(l.qty - 1)}><Icon name="minus" size={18} /></button>
+        <span className="n" data-testid="qty">{l.qty}</span>
+        <button type="button" aria-label={`One more ${l.name}`} disabled={locked} onClick={() => void change(l.qty + 1)}><Icon name="plus" size={18} /></button>
+      </div>
+      <span className="bl-amt">{formatINR(lineGross(l))}</span>
+    </div>
+  );
+}
+
+/** What the kitchen has for this order, from the same live ticket records the kitchen screen updates. */
+function KitchenState({ tickets, unsent }: { tickets: KitchenTicket[]; unsent: number }) {
+  const label = (s: KitchenTicket['status']) => (s === 'new' ? 'waiting' : s === 'preparing' ? 'preparing' : 'ready');
+  const parts = (['food', 'drinks'] as const).map((st) => {
+    const t = [...tickets].reverse().find((x) => x.station === st && (x.kind === 'new' || x.kind === 'addition'));
+    return t ? `${st === 'food' ? 'Food' : 'Drinks'} ${label(t.status)}` : null;
+  }).filter(Boolean);
+  return (
+    <p className="kq-state" data-testid="kitchen-state">
+      <Icon name="kitchen" size={16} />
+      <span>In kitchen: {parts.join(' · ') || 'sent'}</span>
+      {unsent > 0 && <span className="tag pend">{unsent} change{unsent === 1 ? '' : 's'} not sent</span>}
+    </p>
+  );
+}
+
 /** Dismissible walkthrough for the canonical sample order. Steps tick themselves off from real data. */
 function Guide({ order }: { order: Order | undefined }) {
   const settings = useLiveQuery(() => R.getSettings(), []);
   const sales = useLiveQuery(() => getDb().sales.count(), []) ?? 0;
   const tickets = useLiveQuery(() => getDb().tickets.count(), []) ?? 0;
+  const [open, setOpen] = useState(false);
   if (!settings || settings.guideDismissed) return null;
   const has = (n: string, pred: (l: OrderLine) => boolean = () => true) => !!order?.lines.some((l) => l.name === n && l.qty > 0 && pred(l));
   const steps: [boolean, string][] = [
-    [true, 'Shift is open'],
-    [has('Chai', (l) => l.qty >= 2) || sales > 0, 'Add 2 × Chai (tap twice, or type “chai” ↵ ↵)'],
-    [has('Cold Coffee', (l) => l.modifiers.some((m) => m.name === 'Less ice')) || sales > 0, 'Cold Coffee, Regular, with Less ice (type “cc”)'],
-    [has('Paneer Sandwich', (l) => /cut in half/i.test(l.note)) || sales > 0, 'Paneer Sandwich with the note “Cut in half” (type “ps”, then Options / note)'],
-    [tickets > 0, 'Send to kitchen (Ctrl ↵)'],
-    [sales > 0, 'Review payment (F8): total ₹430.50, cash ₹500 → change ₹69.50'],
+    [true, 'Open the shift'],
+    [has('Chai', (l) => l.qty >= 2) || sales > 0, 'Add 2 Chai: tap it twice, or type chai and press Enter twice'],
+    [has('Cold Coffee', (l) => l.modifiers.some((m) => m.name === 'Less ice')) || sales > 0, 'Cold Coffee, Regular, with Less ice: type cc'],
+    [has('Paneer Sandwich', (l) => /cut in half/i.test(l.note)) || sales > 0, 'Paneer Sandwich, then tap it in the order and add the note Cut in half'],
+    [tickets > 0, 'Send to kitchen (Ctrl + Enter)'],
+    [sales > 0, 'Review payment (F8): ₹430.50, take ₹500 cash, give ₹69.50 change'],
+  ];
+  const done = steps.filter(([d]) => d).length;
+  const next = steps.find(([d]) => !d);
+  return (
+    <div className="guide" data-testid="guide">
+      <span className="gi">Sample order {done}/{steps.length}</span>
+      <span className="gt">{next ? <><b>Next:</b> {next[1]}</> : <b>Done. Open Kitchen in a second tab, then close the shift.</b>}</span>
+      <button type="button" className="btn ghost sm" aria-expanded={open} aria-controls="guide-steps" onClick={() => setOpen((o) => !o)}>{open ? 'Hide steps' : 'All steps'}</button>
+      <button type="button" className="iconbtn ghost" aria-label="Dismiss the sample order guide" onClick={() => void R.saveSettings({ guideDismissed: true })}><Icon name="close" size={18} /></button>
+      {open && (
+        <ol id="guide-steps">
+          {steps.map(([d, label]) => <li key={label} className={d ? 'done' : ''}><Icon name={d ? 'check' : 'arrowRight'} size={18} /><span>{label}{d ? <span className="sr"> (done)</span> : ''}</span></li>)}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  const rows: [string, React.ReactNode][] = [
+    ['Search items', <><kbd>/</kbd> or just start typing</>],
+    ['Move through results', <><kbd>↑</kbd> <kbd>↓</kbd></>],
+    ['Add the highlighted item', <kbd>Enter</kbd>],
+    ['Item options and note', <><kbd>Shift</kbd> + <kbd>Enter</kbd></>],
+    ['Send to kitchen', <><kbd>Ctrl</kbd> + <kbd>Enter</kbd></>],
+    ['Review payment', <kbd>F8</kbd>],
+    ['Close a drawer or dialog', <kbd>Esc</kbd>],
   ];
   return (
-    <aside className="guide" aria-label="Guided sample order">
-      <button className="iconbtn x" style={{ color: '#fff', width: 36, height: 36, background: 'transparent', border: 0 }} aria-label="Dismiss guide" onClick={() => void R.saveSettings({ guideDismissed: true })}>×</button>
-      <h2>Try the sample takeaway order</h2>
-      <ol>{steps.map(([done, label]) => <li key={label} className={done ? 'done' : ''}><span aria-hidden="true">{done ? '✓' : '○'}</span><span>{label}{done ? <span className="sr"> (done)</span> : ''}</span></li>)}</ol>
-      <p className="hint" style={{ color: '#cbbcc6' }}>Then open Kitchen in a second tab, and close the shift when you're done.</p>
-    </aside>
+    <Dialog title="Keyboard shortcuts" onClose={onClose} description="None of these complete a payment. Confirming cash always needs the button.">
+      <dl className="kv">{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd style={{ fontWeight: 500 }}>{v}</dd></div>)}</dl>
+    </Dialog>
   );
 }

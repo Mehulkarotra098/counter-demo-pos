@@ -51,6 +51,14 @@ export function toast(text: string, tone?: Toast['tone']) {
 }
 export const useToasts = () => useSyncExternalStore(toastStore.subscribe, toastStore.get).toasts;
 
+/** Screen-reader-only announcements. A counter suffix makes repeated identical messages announce again. */
+const announceStore = createStore<{ text: string; n: number }>({ text: '', n: 0 });
+export function announce(text: string) {
+  const n = announceStore.get().n + 1;
+  announceStore.set({ text: `${text}${n % 2 ? '' : ' '}`, n });
+}
+export const useAnnouncement = () => useSyncExternalStore(announceStore.subscribe, announceStore.get).text;
+
 /** Test hooks are off unless a test turns them on. They let the browser suite pause right after a commit. */
 export const testHooks = {
   enabled: () => { try { return localStorage.getItem('counter.testHooks') === '1'; } catch { return false; } },

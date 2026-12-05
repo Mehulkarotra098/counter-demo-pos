@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-05T06:29:34.192Z",
+  "ranAt": "2026-12-05T07:08:02.026Z",
   "browser": "Chromium (Playwright 1.63.0)",
-  "passed": 48,
-  "total": 48,
+  "passed": 82,
+  "total": 82,
   "results": [
     {
       "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen → cash → receipt → close → export",
@@ -176,7 +176,7 @@
       "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
       "name": "kitchen shows a linked ADDED TO ticket per station",
       "ok": true,
-      "detail": "CANCEL FROM R1-K0002 / ADDED TO R1-K0002 / ADDED TO R1-K0001"
+      "detail": "ADDED TO R1-K0002 / CANCEL FROM R1-K0002 / ADDED TO R1-K0001"
     },
     {
       "flow": "5. Amend a sent KOT, sold-out item, void with audit, refund a cash sale",
@@ -289,6 +289,210 @@
     {
       "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
       "name": "blocked storage shows a clear message instead of a broken register",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "empty register has no accessibility violations (axe, WCAG 2.2 AA rules)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "empty order: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "laptop 1366×768: four product columns",
+      "ok": true,
+      "detail": "4 columns"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "laptop: bill panel is 360–400 px wide",
+      "ok": true,
+      "detail": "382 px"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "laptop: product tiles are 84–96 px tall",
+      "ok": true,
+      "detail": "90 px"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "laptop: search, total and Review payment visible with no page scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "quantity buttons are at least 44×44 px",
+      "ok": true,
+      "detail": "44×44"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "Review payment is the only filled cobalt button in the bill",
+      "ok": true,
+      "detail": "review-payment"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "laptop: every category fits, so there is no More control",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "adding an item is announced politely to assistive technology",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "sample order on the register: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "options drawer opens on the right edge with the size choice focused",
+      "ok": true,
+      "detail": "x 946, w 420"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "options drawer: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "Escape closes the drawer, nothing is added, and focus returns to search",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "a held order resumes with its lines, options and note intact",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "payment opens with the cash field focused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "payment dialog: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "a print failure says the sale is saved and printing needs attention",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "sale saved dialog: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "long bill (14 lines): lines scroll inside the bill, total and Review payment stay visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "kitchen screen: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "orders screen: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "close shift screen: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "tablet 1024×768: three product columns and a bill about 320 px wide",
+      "ok": true,
+      "detail": "3 columns, bill 336 px"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "tablet: search, quantity controls, total and Review payment reachable without page scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "tablet: hidden categories open from a labelled More control by keyboard and stay selected on screen",
+      "ok": true,
+      "detail": "picked Snacks"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "tablet register: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "narrow 390 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "narrow: a persistent \"View order · ₹…\" button shows the total",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "narrow order sheet: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "closing and reopening the order sheet keeps the draft",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "narrow: item options open as a bottom sheet",
+      "ok": true,
+      "detail": "y 68, h 776"
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "150% zoom: total and Review payment still visible without scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
+      "name": "200% zoom: the page scrolls normally, nothing is cut off sideways, and View order stays reachable",
       "ok": true,
       "detail": ""
     }

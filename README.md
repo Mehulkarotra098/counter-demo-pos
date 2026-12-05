@@ -50,7 +50,7 @@ git clone <your copy> counter-demo && cd counter-demo   # or unzip the source ar
 npm ci
 npx playwright install chromium    # once, for the browser checks
 npm run verify       # type check → 30 unit tests → production build → 48 browser checks
-npm run shots        # optional: re-capture the screens used by the 3D preview
+npm run shots        # optional: re-capture the screenshots in docs/screens (2x, from the running build)
 ```
 
 Results are written to `docs/evidence/` (screenshots, `results.json`, sample CSV exports).
@@ -69,7 +69,7 @@ This gives a subtotal of **₹410.00**, synthetic tax of **₹20.50** and a tota
 
 ## Five-minute walkthrough
 
-1. **Open the shift (0:00).** Enter a float of ₹2,000 and choose *Open shift*. The guide card in the corner walks you through the sample order.
+1. **Open the shift (0:00).** Enter a float of ₹2,000 and choose *Open shift*. The *Sample order* bar under the menu shows the next step and ticks steps off as you go.
 2. **Open the kitchen (0:20).** Open `#/kitchen` in a second tab or window and put it side by side with the register.
 3. **Ring the order (0:40).**
    - Press `/` and type `chai`, then press Enter twice.
@@ -96,11 +96,13 @@ Keyboard: `/` search · `↑ ↓` move · `Enter` add · `Shift+Enter` options a
 - **Reset:** *Settings → Demo data*. Choose *Start clean* (empty ledger, sample menu) or *Load example day* (a prefilled closed shift). You must type `RESET`, and you are offered a backup first. A reset restarts receipt, ticket and token numbers.
 - Data lives only in this browser profile. Clearing site data erases it. *Settings → Ask the browser to keep this data* requests persistent storage.
 
-## 3D product preview
+## Screenshots and design
 
-Open `#/showcase` for the 3D preview, or `#/showcase?flat=1` for an accessible flat view. The screens in it are real screenshots captured from this build by `npm run shots`. The till, tablet and printer around them are a concept illustration.
+Direct screenshots of the running build are in [`docs/screens/`](docs/screens): the register with the sample order at laptop (1366×768) and tablet (1024×768) sizes, the options drawer, cash checkout, the saved receipt, simulated UPI pending, a long bill, the phone order sheet, 150% and 200% browser zoom, kitchen, orders and shift close. The earlier 3D showcase was dropped in the UI redesign in favour of these flat screenshots.
 
-![3D preview](docs/evidence/preview-3d.png)
+Design system: warm-white canvas `#F7F6F2`, white surfaces, an ink rail `#151F33`, cobalt `#254AE4` only for selection, focus and the next action (Review payment is the only filled cobalt button in the bill), and saffron `#FFC857` only in the original flat food illustrations (`src/ui/components/art.tsx`). Instrument Sans is bundled locally; the ₹ sign comes from the system font because Instrument Sans has no ₹ glyph.
+
+![Register with the sample order](docs/screens/laptop-03-register-sample-order.png)
 
 ## Docs
 
@@ -115,8 +117,8 @@ Open `#/showcase` for the 3D preview, or `#/showcase?flat=1` for an accessible f
 ```
 src/domain   pure logic (money, tax, orders, kitchen deltas, search, CSV), unit tested
 src/db       Dexie schema and transactional operations (repo.ts), seed, exports
-src/ui       React screens: register, kitchen, orders, close, menu, settings, showcase
+src/ui       React screens (register, kitchen, orders, close, menu, settings), icons and illustrations
 src/test     Vitest unit and ledger tests
-scripts      e2e.mjs (browser checks), shots.mjs (preview screenshots)
+scripts      e2e.mjs (browser checks), shots.mjs (screenshots), contrast.mjs (colour contrast)
 docs         the documents above, plus evidence/ screenshots and results
 ```

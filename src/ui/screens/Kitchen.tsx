@@ -4,11 +4,12 @@ import { getDb } from '../../db/db';
 import * as R from '../../db/repo';
 import { formatTime } from '../../domain/businessDate';
 import type { KitchenTicket, Station, TicketStatus } from '../../domain/types';
+import { Icon } from '../components/icons';
 import { errorText, toast, useActor } from '../store';
 
 const KIND_LABEL: Record<KitchenTicket['kind'], string> = { new: '', addition: 'ADDED TO', cancellation: 'CANCEL FROM', void: 'VOID: STOP' };
 
-/** Kitchen queue for the same browser profile. Open it in a second tab or on a second window. */
+/** Kitchen queue for the same browser profile. Open it in a second tab or a second window. */
 export function KitchenScreen() {
   const [station, setStation] = useState<'all' | Station>(() => {
     try { return (localStorage.getItem('counter.kitchenStation') as 'all' | Station) || 'all'; } catch { return 'all'; }
@@ -27,20 +28,20 @@ export function KitchenScreen() {
     <div className="kitchen" data-testid="kitchen">
       <div className="kitchen-h">
         <h1>Kitchen queue</h1>
-        <span className="pill" style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }}>{open} open</span>
+        <span className={`pill ${open ? 'info' : ''}`}>{open} open</span>
         <div className="seg" role="group" aria-label="Station">
-          {(['all', 'food', 'drinks'] as const).map((s) => <button key={s} aria-pressed={station === s} onClick={() => pick(s)}>{s === 'all' ? 'Both stations' : s === 'food' ? 'Food' : 'Drinks'}</button>)}
+          {(['all', 'food', 'drinks'] as const).map((s) => <button type="button" key={s} aria-pressed={station === s} onClick={() => pick(s)}>{s === 'all' ? 'Both stations' : s === 'food' ? 'Food' : 'Drinks'}</button>)}
         </div>
-        <div className="legend" aria-hidden="true"><span>Amber age: over 8 min</span><span>Red: over 12 min</span></div>
+        <div className="legend"><span className="pill ok">Under 8 min</span><span className="pill warn">8 to 12 min</span><span className="pill bad">Over 12 min</span></div>
       </div>
       <div className={`kcols ${cols.length === 1 ? 'one' : ''}`}>
         {cols.map((s) => {
           const list = tickets.filter((t) => t.station === s);
           return (
-            <section className="kcol" key={s} aria-label={`${s} station`}>
-              <h2>{s === 'food' ? 'Food' : 'Drinks'} <span style={{ fontWeight: 500 }}>· {list.filter((t) => t.status !== 'ready').length} open</span></h2>
+            <section className="kcol" key={s} aria-label={`${s === 'food' ? 'Food' : 'Drinks'} station`}>
+              <h2>{s === 'food' ? 'Food' : 'Drinks'} <span>· {list.filter((t) => t.status !== 'ready').length} open</span></h2>
               <div className="kq">
-                {list.length === 0 && <p className="kempty">Nothing waiting. New tickets appear here as soon as the register sends them.</p>}
+                {list.length === 0 && <div className="kempty"><Icon name="kitchen" size={28} /><span>Nothing waiting. New tickets appear here as soon as the register sends them.</span></div>}
                 {list.map((t) => <Ticket key={t.id} t={t} now={now} />)}
               </div>
             </section>
@@ -54,7 +55,7 @@ export function KitchenScreen() {
 function Ticket({ t, now }: { t: KitchenTicket; now: number }) {
   const actor = useActor();
   const mins = Math.max(0, Math.floor((now - Date.parse(t.createdAt)) / 60_000));
-  const age = mins >= 12 ? 'late' : mins >= 8 ? 'warn' : '';
+  const age = t.status === 'ready' ? 'done' : mins >= 12 ? 'late' : mins >= 8 ? 'warn' : '';
   const isChange = t.kind === 'cancellation' || t.kind === 'void';
   const next: Record<TicketStatus, { to: TicketStatus; label: string }> = {
     new: isChange ? { to: 'ready', label: 'Got it' } : { to: 'preparing', label: 'Start' },
@@ -63,19 +64,20 @@ function Ticket({ t, now }: { t: KitchenTicket; now: number }) {
   };
   const go = () => R.setTicketStatus({ actor }, t.id, next[t.status].to).catch((e) => toast(errorText(e), 'bad'));
   const statusText = t.status === 'new' ? 'New' : t.status === 'preparing' ? 'Preparing' : isChange ? 'Seen' : 'Ready';
+  const where = t.orderType === 'dine-in' && t.tableLabel ? t.tableLabel : t.token ? `#${t.token}` : '—';
   return (
-    <article className={`ticket k-${t.kind} s-${t.status}`} aria-label={`Ticket ${t.code}, ${t.kind}, ${statusText}`} data-testid={`ticket-${t.code}`}>
+    <article className={`ticket k-${t.kind} s-${t.status}`} aria-label={`Ticket ${t.code}, ${where}, ${t.kind === 'new' ? 'new order' : KIND_LABEL[t.kind].toLowerCase()}, ${statusText}`} data-testid={`ticket-${t.code}`}>
       <div className="ticket-h">
-        <span className="tok">{t.orderType === 'dine-in' && t.tableLabel ? t.tableLabel : t.token ? `#${t.token}` : '—'}</span>
-        <span className="who">{t.orderType === 'dine-in' ? 'Dine-in' : 'Takeaway'}{t.token && t.orderType === 'dine-in' ? ` · #${t.token}` : ''}<br />{t.code} · {formatTime(t.createdAt)}</span>
-        <span className={`age ${t.status === 'ready' ? '' : age}`} aria-label={`${mins} minutes old`}>{mins}m</span>
+        <span className="tok">{where}</span>
+        <span className="who"><b>{t.orderType === 'dine-in' ? 'Dine-in' : 'Takeaway'}</b>{t.token && t.orderType === 'dine-in' ? ` · #${t.token}` : ''}<br />{t.code} · {formatTime(t.createdAt)}</span>
+        <span className={`age ${age}`}>{t.status === 'ready' ? statusText : `${mins} min`}</span>
       </div>
       {t.kind !== 'new' && <div className="kind">{KIND_LABEL[t.kind]} {t.linkedCode ?? ''}</div>}
       <ul>
         {t.lines.map((l) => (
           <li key={l.lineId + t.id}>
-            <span className="q num">{t.kind === 'cancellation' || t.kind === 'void' ? '−' : ''}{l.qty}×</span>
-            <span>{l.name}{l.variantName ? ` (${l.variantName})` : ''}</span>
+            <span className="q">{isChange ? '−' : ''}{l.qty}×</span>
+            <span className="it">{l.name}{l.variantName ? ` (${l.variantName})` : ''}</span>
             {l.modifiers.length > 0 && <span className="md">{l.modifiers.join(' · ')}</span>}
             {l.note && <span className="nt">Note: {l.note}</span>}
           </li>
@@ -83,7 +85,7 @@ function Ticket({ t, now }: { t: KitchenTicket; now: number }) {
       </ul>
       <div className="ticket-f">
         <span className="st">{statusText}</span>
-        <button className={`btn ${t.status === 'ready' ? 'ghost' : t.status === 'preparing' ? 'primary' : ''}`} style={t.status === 'ready' ? { color: '#cbbcc6' } : undefined} onClick={go} data-testid={`ticket-action-${t.code}`}>{next[t.status].label}</button>
+        <button type="button" className={`btn ${t.status === 'ready' ? 'ghost' : 'primary'}`} onClick={go} data-testid={`ticket-action-${t.code}`}>{next[t.status].label}</button>
       </div>
     </article>
   );

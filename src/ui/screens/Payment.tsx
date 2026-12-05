@@ -4,16 +4,17 @@ import { getDb } from '../../db/db';
 import * as R from '../../db/repo';
 import { formatTime } from '../../domain/businessDate';
 import { newId } from '../../domain/ids';
-import { formatINR, parseRupees } from '../../domain/money';
+import { formatINR, formatPrice, parseRupees } from '../../domain/money';
 import { liveLines } from '../../domain/order';
 import { DEMO_TAX, orderTotals } from '../../domain/tax';
 import type { Order, PrintRequest, Sale } from '../../domain/types';
+import { Icon } from '../components/icons';
 import { printReceipt, Receipt, useReceipt } from '../components/Receipt';
 import { Dialog, Money } from '../components/ui';
-import { errorText, testHooks, toast, useActor } from '../store';
+import { announce, errorText, testHooks, toast, useActor } from '../store';
 
-/** Suggested notes for quick cash entry: exact, then the next round amounts above the total. */
-function quickAmounts(total: number) {
+/** Tendered-amount shortcuts from the bill: the exact amount, then the next round notes above it. */
+export function quickAmounts(total: number) {
   const r = Math.ceil(total / 100) * 100;
   const out = new Set<number>([total]);
   for (const step of [5000, 10000, 50000, 100000, 200000]) out.add(Math.ceil(r / step) * step);
@@ -44,6 +45,7 @@ export function PaymentDialog({ order, onClose, onNewOrder }: { order: Order; on
       const r = await fn();
       if (testHooks.enabled() && testHooks.pauseAfterCommit()) await new Promise(() => { /* test: saved, but the confirmation never shows */ });
       setSale(r.sale);
+      announce(`Sale saved, receipt ${r.sale.receiptNo}.`);
       if (r.alreadySaved) toast(`This order was already paid: ${r.sale.receiptNo}. No second charge was recorded.`, 'warn');
     } catch (e) {
       setErr(R.isQuotaError(e) ? 'The browser is out of storage, so the sale was NOT saved. Export a backup in Settings, free space, then try again.' : errorText(e));
@@ -57,51 +59,56 @@ export function PaymentDialog({ order, onClose, onNewOrder }: { order: Order; on
     if (cash === null || cash < totals.total) { setErr(`Enter at least ${formatINR(totals.total)}.`); return; }
     void complete(() => R.checkoutCash(ctx, { orderId: order.id, tendered: cash, opId: opRef.current }));
   };
+  const where = `${order.type === 'dine-in' ? `Dine-in${order.tableLabel ? ` · Table ${order.tableLabel}` : ''}` : 'Takeaway'}${order.token ? ` · Token ${order.token}` : ''}`;
 
   return (
-    <Dialog title="Review payment" wide onClose={onClose} description={`${order.type === 'dine-in' ? `Dine-in${order.tableLabel ? ` · ${order.tableLabel}` : ''}` : 'Takeaway'}${order.token ? ` · Token ${order.token}` : ''}`}>
-      <div className="pay-grid" style={{ margin: '-16px -20px' }}>
+    <Dialog title="Review payment" variant="wide" onClose={onClose} description={where}>
+      <div className="pay" style={{ margin: '-16px -20px' }}>
         <div className="pay-sum" aria-label="Order summary">
           {liveLines(order).map((l) => (
             <div className="li" key={l.id}>
-              <span>{l.qty} × {l.name}{l.variantName ? ` (${l.variantName})` : ''}
-                {(l.modifiers.length > 0 || l.note) && <small>{[...l.modifiers.map((m) => m.name), l.note].filter(Boolean).join(' · ')}</small>}
+              <span>{l.qty} × {l.name}
+                {(l.variantName || l.modifiers.length > 0 || l.note) && <small>{[l.variantName, ...l.modifiers.map((m) => m.name), l.note && `“${l.note}”`].filter(Boolean).join(' · ')}</small>}
               </span>
               <Money p={(l.unitPrice + l.modifiers.reduce((a, m) => a + m.price, 0)) * l.qty} />
             </div>
           ))}
-          <dl className="kv" style={{ marginTop: 10 }}>
+          <dl className="kv" style={{ marginTop: 8, fontSize: 14 }}>
             <div className="sep" />
             <dt>Subtotal</dt><dd>{formatINR(totals.subtotal)}</dd>
             {totals.discount > 0 && <><dt>Discount ({order.discount?.reason})</dt><dd>−{formatINR(totals.discount)}</dd></>}
             <dt>{DEMO_TAX.label}</dt><dd>{formatINR(totals.tax)}</dd>
-            <dt className="strong">Total</dt><dd className="strong" data-testid="pay-total">{formatINR(totals.total)}</dd>
+            <dt className="strong">Total</dt><dd className="strong">{formatINR(totals.total)}</dd>
           </dl>
-          <button className="btn" style={{ marginTop: 14, justifySelf: 'start' }} onClick={onClose} disabled={!!pending}>← Back to order</button>
+          <button type="button" className="btn" style={{ marginTop: 12, justifySelf: 'start' }} onClick={onClose} disabled={!!pending}><Icon name="chevronLeft" />Back to order</button>
           {pending && <p className="hint">The order is locked while a UPI payment is pending.</p>}
         </div>
         <div className="pay-side">
-          <div className="bigtotal num" aria-live="polite">{formatINR(totals.total)}</div>
-          <div className="seg" role="group" aria-label="Payment method">
-            <button aria-pressed={method === 'cash'} onClick={() => setMethod('cash')} disabled={!!pending}>Cash</button>
-            <button aria-pressed={method === 'upi'} onClick={() => setMethod('upi')}>UPI (simulated)</button>
+          <div className="due"><span>Amount due</span><strong data-testid="pay-total">{formatINR(totals.total)}</strong></div>
+          <div className="seg tenders" role="group" aria-label="Payment method">
+            <button type="button" aria-pressed={method === 'cash'} onClick={() => setMethod('cash')} disabled={!!pending}><Icon name="cash" />Cash</button>
+            <button type="button" aria-pressed={method === 'upi'} onClick={() => setMethod('upi')}><Icon name="phone" />UPI (simulated)</button>
           </div>
           {method === 'cash' ? (
             <form className="stack" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); payCash(); }}>
-              <label className="field"><span>Cash received</span>
-                <input className="input num" style={{ fontSize: 22, minHeight: 54 }} inputMode="decimal" value={cashText} autoFocus
-                  onChange={(e) => setCashText(e.target.value)} placeholder={formatINR(totals.total)} aria-describedby="change-due" data-testid="cash-input" />
+              <label className="field cash-in"><span>Cash received</span>
+                <input className="input num" inputMode="decimal" value={cashText} data-autofocus onChange={(e) => setCashText(e.target.value)} placeholder="0.00"
+                  aria-describedby="change-due" data-testid="cash-input" />
               </label>
-              <div className="quick">
-                {quickAmounts(totals.total).map((v) => <button type="button" key={v} className="btn" onClick={() => setCashText((v / 100).toFixed(v % 100 ? 2 : 0))}>{v === totals.total ? 'Exact' : formatINR(v).replace('.00', '')}</button>)}
+              <div className="quick" role="group" aria-label="Tendered amount shortcuts">
+                {quickAmounts(totals.total).map((v) => (
+                  <button type="button" key={v} className="btn" onClick={() => setCashText((v / 100).toFixed(v % 100 ? 2 : 0))}>
+                    {v === totals.total ? <>Exact amount<small className="num">{formatINR(v)}</small></> : <span className="num">{formatPrice(v)}</span>}
+                  </button>
+                ))}
               </div>
-              <div id="change-due" className={`change ${change !== null && change < 0 ? 'short' : ''}`} aria-live="polite">
-                <span>{change === null ? 'Change due' : change < 0 ? 'Still to pay' : 'Change due'}</span>
+              <div id="change-due" className={`change ${change === null ? '' : change < 0 ? 'short' : 'ok'}`} aria-live="polite">
+                <span>{change !== null && change < 0 ? 'Still to pay' : 'Change due'}</span>
                 <b className="num" data-testid="change-due">{change === null ? '—' : formatINR(Math.abs(change))}</b>
               </div>
               {err && <p className="err" role="alert">{err}</p>}
               <button type="submit" className="btn primary big wide" disabled={busy || change === null || change < 0} data-testid="complete-cash">
-                {busy ? 'Saving sale…' : 'Complete cash sale'}
+                {busy ? 'Saving sale…' : <>Confirm cash · <span className="num">{formatINR(totals.total)}</span></>}
               </button>
             </form>
           ) : (
@@ -127,44 +134,46 @@ function UpiPanel({ order, total, pendingId, busy, err, setErr, onConfirm, onSwi
   const run = async (fn: () => Promise<unknown>) => { setErr(''); try { await fn(); } catch (e) { setErr(errorText(e)); } };
   if (!tender) {
     return (
-      <div className="stack" style={{ gap: 12 }}>
-        <p>Show the outlet's UPI QR and collect <b>{formatINR(total)}</b>. The sale is only saved after you check the payment in the merchant app.</p>
+      <div className="upi-state">
+        <p>Show the outlet's UPI QR and collect <b className="num">{formatINR(total)}</b>. The sale is saved only after staff check the payment in the merchant app.</p>
         {err && <p className="err" role="alert">{err}</p>}
-        <button className="btn dark big wide" disabled={busy} onClick={() => run(() => R.startUpi(ctx, { orderId: order.id, opId: startOp.current }))} data-testid="start-upi">Start simulated UPI · {formatINR(total)}</button>
-        <p className="hint">Demo: no money moves. Nothing here counts as paid until a staff member confirms it.</p>
+        <button type="button" className="btn primary big wide" disabled={busy} onClick={() => run(() => R.startUpi(ctx, { orderId: order.id, opId: startOp.current }))} data-testid="start-upi">
+          Start simulated UPI · <span className="num">{formatINR(total)}</span>
+        </button>
+        <p className="hint">Simulation only: no money moves. Nothing counts as paid until a staff member confirms it.</p>
       </div>
     );
   }
   const matching = records.filter((r) => r.amount === tender.amount);
   return (
-    <div className="stack" style={{ gap: 12 }}>
-      <div className="banner warn" role="status"><span className="pill warn"><span className="dot" />Simulated UPI pending</span> {formatINR(tender.amount)} · started {formatTime(tender.createdAt)}</div>
+    <div className="upi-state">
+      <div className="banner warn" role="status" data-testid="upi-pending"><Icon name="alert" size={18} /><span>Payment pending · simulated UPI · <span className="num">{formatINR(tender.amount)}</span> · started {formatTime(tender.createdAt)}</span></div>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div className="qr" aria-label="Placeholder for the outlet's QR code">SIMULATED QR<br />not a real payment code</div>
-        <p className="hint">A customer's screenshot or a "payment done" message is not proof. Check the merchant app, then confirm the matching entry below.</p>
+        <div className="qr" aria-label="Placeholder for the outlet's QR code">Simulated QR<br />not a real payment code</div>
+        <p className="hint">A customer's screenshot or a “payment done” message is not proof. Check the merchant app, then confirm the matching entry.</p>
       </div>
-      <div className="card" style={{ padding: 12 }}>
-        <h3 className="sec-title">Merchant app (simulated) · unmatched payments</h3>
-        {records.length === 0 && <p className="hint">Nothing received yet.</p>}
+      <div className="card merchant" style={{ padding: '8px 12px' }}>
+        <h3 className="sec-title" style={{ margin: '4px 0' }}>Merchant app (simulated): unmatched payments</h3>
+        {records.length === 0 && <p className="hint" style={{ padding: '6px 0' }}>Nothing received yet. The order stays at Payment pending.</p>}
         {records.map((r) => (
-          <div key={r.id} className="issue" style={{ gridTemplateColumns: '1fr auto' }}>
-            <span><b className="num">{formatINR(r.amount)}</b> · ref {r.ref} · {formatTime(r.receivedAt)}{r.amount !== tender.amount && <span className="pill bad" style={{ marginLeft: 6 }}>amount differs</span>}</span>
-            <button className="btn primary" disabled={busy || r.amount !== tender.amount} onClick={() => onConfirm(tender.id, r.id)} data-testid="confirm-upi">Confirm received</button>
+          <div key={r.id} className="row">
+            <span><b className="num">{formatINR(r.amount)}</b> · ref {r.ref} · {formatTime(r.receivedAt)}{r.amount !== tender.amount && <span className="pill bad" style={{ marginLeft: 6 }}>Amount differs</span>}</span>
+            <button type="button" className="btn primary" disabled={busy || r.amount !== tender.amount} onClick={() => onConfirm(tender.id, r.id)} data-testid="confirm-upi">Confirm received</button>
           </div>
         ))}
-        {matching.length === 0 && records.length > 0 && <p className="hint">No entry matches {formatINR(tender.amount)} yet.</p>}
+        {matching.length === 0 && records.length > 0 && <p className="hint" style={{ padding: '6px 0' }}>No entry matches {formatINR(tender.amount)} yet.</p>}
       </div>
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="sim">
-        <h3>Simulator (demo only): what happens in the customer's UPI app</h3>
-        <div className="opts">
-          <button className="btn" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount }))} data-testid="sim-pay">Customer pays {formatINR(tender.amount)}</button>
-          <button className="btn" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount - 50 }))}>Pays ₹0.50 less</button>
-        </div>
-      </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn" onClick={() => run(() => R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Customer did not pay', switchingToCash: false }))}>Cancel UPI attempt</button>
-        <button className="btn" onClick={() => run(async () => { await R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Switched to cash at the counter', switchingToCash: true }); onSwitchToCash(); })} data-testid="upi-to-cash">Take cash instead</button>
+        <button type="button" className="btn" onClick={() => run(() => R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Customer did not pay', switchingToCash: false }))}>Cancel UPI attempt</button>
+        <button type="button" className="btn" onClick={() => run(async () => { await R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Switched to cash at the counter', switchingToCash: true }); onSwitchToCash(); })} data-testid="upi-to-cash">Take cash instead</button>
+      </div>
+      <div className="sim">
+        <h3>Simulator, demo only: what happens in the customer's UPI app</h3>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount }))} data-testid="sim-pay">Customer pays <span className="num">{formatINR(tender.amount)}</span></button>
+          <button type="button" className="btn" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount - 50 }))}>Pays ₹0.50 less</button>
+        </div>
       </div>
     </div>
   );
@@ -175,33 +184,47 @@ function SaleDone({ saleId, onClose, onNewOrder }: { saleId: string; onClose: ()
   const data = useReceipt(saleId);
   const [width, setWidth] = useState<58 | 80>(80);
   const [printed, setPrinted] = useState<PrintRequest | null>(null);
+  const [printErr, setPrintErr] = useState('');
   const newRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { R.getSettings().then((s) => setWidth(s.receiptWidth)).catch(() => {}); }, []);
   useEffect(() => { newRef.current?.focus(); }, [data?.sale.id]);
   if (!data) return <Dialog title="Sale saved" onClose={onClose}><p>Loading receipt…</p></Dialog>;
   const { sale, tenders } = data;
   const cash = tenders.find((t) => t.method === 'cash');
+  const upi = tenders.find((t) => t.method === 'upi_sim');
+  const print = async () => {
+    setPrintErr('');
+    try { setPrinted(await printReceipt({ actor }, sale.id, width)); }
+    catch (e) { setPrintErr(errorText(e)); }
+  };
   return (
-    <Dialog title="Sale saved" wide onClose={() => { onClose(); onNewOrder(); }} footer={<>
-      <button className="btn" onClick={() => { onClose(); location.hash = '#/kitchen'; }}>See kitchen queue</button>
-      <button ref={newRef} className="btn primary big" onClick={() => { onClose(); onNewOrder(); }} data-testid="new-order">New order</button>
+    <Dialog title="Sale saved" variant="wide" onClose={() => { onClose(); onNewOrder(); }} footer={<>
+      <button type="button" className="btn" onClick={() => { onClose(); location.hash = '#/kitchen'; }}><Icon name="kitchen" />See kitchen queue</button>
+      <button type="button" ref={newRef} className="btn primary big" onClick={() => { onClose(); onNewOrder(); }} data-testid="new-order"><Icon name="plus" />New order</button>
     </>}>
       <div className="receipt-wrap">
         <div className="done">
-          <div className="tick" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1f121c" strokeWidth="3"><path d="m5 12 5 5 9-11" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
-          <div role="status" aria-live="polite">
-            <p style={{ fontSize: 20, fontWeight: 700 }} data-testid="sale-saved">Receipt {sale.receiptNo} saved</p>
-            <p className="hint">{sale.token ? `Token ${sale.token} · ` : ''}{formatINR(sale.totals.total)} · stored on this device</p>
+          <div className="done-head">
+            <span className="tick" aria-hidden="true"><Icon name="check" size={26} /></span>
+            <div role="status" aria-live="polite">
+              <p style={{ fontSize: 20, fontWeight: 700 }} data-testid="sale-saved">Receipt {sale.receiptNo} saved</p>
+              <p className="hint">{sale.token ? `Token ${sale.token} · ` : ''}<span className="num">{formatINR(sale.totals.total)}</span> · saved on this device</p>
+            </div>
           </div>
-          {cash && <div className="change" style={{ minWidth: 260 }}><span>Change to give</span><b className="num" data-testid="done-change">{formatINR(cash.change ?? 0)}</b></div>}
-          <div className="seg" role="group" aria-label="Receipt width">
-            <button aria-pressed={width === 80} onClick={() => setWidth(80)}>80 mm</button>
-            <button aria-pressed={width === 58} onClick={() => setWidth(58)}>58 mm</button>
+          {cash && <div className="change ok"><span>Change to give</span><b className="num" data-testid="done-change">{formatINR(cash.change ?? 0)}</b></div>}
+          {upi && <div className="change ok"><span>UPI received (simulated, staff-confirmed)</span><b className="num">{formatINR(upi.amount)}</b></div>}
+          <div className="print-row">
+            <div className="seg" role="group" aria-label="Receipt width">
+              <button type="button" aria-pressed={width === 80} onClick={() => setWidth(80)}>80 mm</button>
+              <button type="button" aria-pressed={width === 58} onClick={() => setWidth(58)}>58 mm</button>
+            </div>
+            <button type="button" className="btn" data-testid="print-receipt" onClick={() => void print()}><Icon name="printer" />{printed ? 'Print again' : 'Print receipt'}</button>
           </div>
-          <button className="btn dark" data-testid="print-receipt" onClick={async () => { try { setPrinted(await printReceipt({ actor }, sale.id, width)); } catch (e) { toast(errorText(e), 'bad'); } }}>Print receipt ({width} mm)</button>
           <p className="hint" aria-live="polite" data-testid="print-state">
-            {printed ? `Print requested at ${formatTime(printed.requestedAt)}. The sale is saved whether or not paper comes out; reprint from Orders.` : 'Sale saved. No print requested yet.'}
+            {printed ? `Print requested at ${formatTime(printed.requestedAt)} (${printed.width} mm${printed.duplicate ? `, duplicate copy ${printed.copy}` : ''}). The sale is saved either way. If no paper came out, use Print again.`
+              : 'Not printed yet. The sale is already saved.'}
           </p>
+          {printErr && <div className="banner bad" role="alert" data-testid="print-error"><Icon name="alert" size={18} /><span>Sale saved, but printing needs attention: {printErr} Try Print again, or reprint later from Orders.</span></div>}
         </div>
         <Receipt sale={sale} tenders={tenders} width={width} />
       </div>

@@ -26,7 +26,7 @@ export class DomainError extends Error {}
 
 export interface Register { registerId: string; label: string; outletId: string; outletName: string; createdAt: string }
 export interface Settings { receiptWidth: 58 | 80; density: 'compact' | 'roomy'; images: boolean; cutoffHour: number; guideDismissed: boolean }
-export const DEFAULT_SETTINGS: Settings = { receiptWidth: 80, density: 'compact', images: false, cutoffHour: 4, guideDismissed: false };
+export const DEFAULT_SETTINGS: Settings = { receiptWidth: 80, density: 'roomy', images: true, cutoffHour: 4, guideDismissed: false };
 
 const ALL = () => LEDGER_TABLES.map((t) => getDb().table(t));
 

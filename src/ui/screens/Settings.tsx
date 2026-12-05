@@ -43,14 +43,14 @@ export function SettingsScreen() {
           </section>
           <section className="card stack">
             <h2 className="sec-title">Receipts and display</h2>
-            <div className="field"><span>Default receipt width</span><div className="seg" role="group" aria-label="Receipt width"><button aria-pressed={settings.receiptWidth === 80} onClick={() => save({ receiptWidth: 80 })}>80 mm</button><button aria-pressed={settings.receiptWidth === 58} onClick={() => save({ receiptWidth: 58 })}>58 mm</button></div></div>
-            <div className="field"><span>Menu density</span><div className="seg" role="group" aria-label="Menu density"><button aria-pressed={settings.density === 'compact'} onClick={() => save({ density: 'compact', images: false })}>Compact (busy counter)</button><button aria-pressed={settings.density === 'roomy'} onClick={() => save({ density: 'roomy', images: true })}>Roomy with pictures</button></div></div>
+            <div className="field"><span>Default receipt width</span><div className="seg" role="group" aria-label="Receipt width"><button type="button" aria-pressed={settings.receiptWidth === 80} onClick={() => save({ receiptWidth: 80 })}>80 mm</button><button type="button" aria-pressed={settings.receiptWidth === 58} onClick={() => save({ receiptWidth: 58 })}>58 mm</button></div></div>
+            <div className="field"><span>Menu tiles</span><div className="seg" role="group" aria-label="Menu tiles"><button type="button" aria-pressed={settings.density !== 'compact'} onClick={() => save({ density: 'roomy', images: true })}>Standard, with pictures</button><button type="button" aria-pressed={settings.density === 'compact'} onClick={() => save({ density: 'compact', images: false })}>Compact, text only</button></div></div>
             <div className="field"><span>Guided sample order</span><button className="btn" style={{ justifySelf: 'start' }} onClick={() => save({ guideDismissed: !settings.guideDismissed })}>{settings.guideDismissed ? 'Show the guide again' : 'Hide the guide'}</button></div>
             <p className="hint">Tax: synthetic 5% exclusive, for the demo only. A real outlet's GST, invoice series and FSSAI details must be set up and approved before any live billing.</p>
           </section>
           <section className="card stack">
             <h2 className="sec-title">Keyboard</h2>
-            <dl className="kv"><dt>Focus menu search</dt><dd><kbd>/</kbd></dd><dt>Move through results</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd><dt>Add the highlighted item</dt><dd><kbd>Enter</kbd></dd><dt>Item options and note</dt><dd><kbd>Shift</kbd> + <kbd>Enter</kbd></dd><dt>Send to kitchen</dt><dd><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dd><dt>Review payment</dt><dd><kbd>F8</kbd></dd></dl>
+            <dl className="kv"><dt>Search items</dt><dd><kbd>/</kbd> or start typing</dd><dt>Move through results</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd><dt>Add the highlighted item</dt><dd><kbd>Enter</kbd></dd><dt>Item options and note</dt><dd><kbd>Shift</kbd> + <kbd>Enter</kbd></dd><dt>Send to kitchen</dt><dd><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dd><dt>Review payment</dt><dd><kbd>F8</kbd></dd></dl>
             <p className="hint">Shortcuts never complete a payment. Taking cash needs the button on the payment screen.</p>
           </section>
         </div>
@@ -66,7 +66,7 @@ export function SettingsScreen() {
             {status.storageError && <div className="banner bad" role="alert">{status.storageError}</div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button className="btn" onClick={persist} data-testid="persist">Ask the browser to keep this data</button>
-              <button className="btn dark" onClick={exportBackup} data-testid="export-backup">Export backup (JSON)</button>
+              <button className="btn" onClick={exportBackup} data-testid="export-backup">Export backup (JSON)</button>
               <label className="btn">Restore a backup
                 <input type="file" accept="application/json,.json" className="sr" onChange={async (e) => {
                   const f = e.target.files?.[0]; e.target.value = '';
@@ -87,11 +87,6 @@ export function SettingsScreen() {
             </div>
             <p className="hint">Both erase every order, sale and shift on this device. You'll be asked to export a backup first.</p>
           </section>
-          <section className="card stack">
-            <h2 className="sec-title">Product preview</h2>
-            <p>A 3D view of the real screens on a counter, kitchen tablet and receipt printer (concept hardware). It's kept out of the cashier's path.</p>
-            <a className="btn" href="#/showcase" style={{ justifySelf: 'start', textDecoration: 'none' }}>Open the 3D preview</a>
-          </section>
         </div>
       </div>
       {reset && <ResetDialog mode={reset} onExport={exportBackup} exported={!!exportedAt} onClose={() => setReset(null)} />}
@@ -110,11 +105,11 @@ function ResetDialog({ mode, onExport, exported, onClose }: { mode: 'clean' | 'e
   return (
     <Dialog title={mode === 'clean' ? 'Start clean?' : 'Load the example day?'} description="This erases all orders, sales, shifts and kitchen tickets on this device." onClose={onClose} footer={<>
       <button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn danger" disabled={typed !== 'RESET' || busy} onClick={go} data-testid="reset-confirm">{busy ? 'Resetting…' : 'Erase and continue'}</button>
+      <button className="btn danger-solid" disabled={typed !== 'RESET' || busy} onClick={go} data-testid="reset-confirm">{busy ? 'Resetting…' : 'Erase and continue'}</button>
     </>}>
       <div className="stack">
         <div className={`banner ${exported ? 'ok' : 'warn'}`}>{exported ? 'A backup was exported on this device.' : 'You have not exported a backup yet.'} <button className="btn" onClick={() => void onExport()}>Export backup now</button></div>
-        <label className="field"><span>Type RESET to confirm</span><input className="input" value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} autoFocus data-testid="reset-type" /></label>
+        <label className="field"><span>Type RESET to confirm</span><input className="input" value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} data-autofocus data-testid="reset-type" /></label>
       </div>
     </Dialog>
   );

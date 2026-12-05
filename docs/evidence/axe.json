@@ -1,0 +1,46 @@
+[
+  {
+    "state": "open shift",
+    "violations": []
+  },
+  {
+    "state": "register, empty order",
+    "violations": []
+  },
+  {
+    "state": "register, sample order",
+    "violations": []
+  },
+  {
+    "state": "options drawer",
+    "violations": []
+  },
+  {
+    "state": "payment, cash",
+    "violations": []
+  },
+  {
+    "state": "sale saved",
+    "violations": []
+  },
+  {
+    "state": "kitchen",
+    "violations": []
+  },
+  {
+    "state": "orders",
+    "violations": []
+  },
+  {
+    "state": "close shift",
+    "violations": []
+  },
+  {
+    "state": "tablet register",
+    "violations": []
+  },
+  {
+    "state": "narrow order sheet",
+    "violations": []
+  }
+]

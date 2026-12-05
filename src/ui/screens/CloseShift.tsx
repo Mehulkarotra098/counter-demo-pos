@@ -7,6 +7,7 @@ import { formatBusinessDate, formatDateTime, formatTime } from '../../domain/bus
 import { newId } from '../../domain/ids';
 import { formatINR, parseRupees } from '../../domain/money';
 import type { Shift, ShiftSummary } from '../../domain/types';
+import { Icon } from '../components/icons';
 import { errorText, toast, useActor } from '../store';
 
 /** One screen to close the day: cash, variance, tenders and every open issue, traceable to its order. */
@@ -23,7 +24,7 @@ export function CloseShiftScreen() {
   return (
     <div className="page">
       <div className="page-h">
-        <div><h1>Close shift</h1><p className="sub">{shift ? `${shift.status === 'open' ? 'Open' : 'Closed'} shift · business date ${formatBusinessDate(shift.businessDate)} · opened ${formatDateTime(shift.openedAt)} by ${shift.openedBy}` : 'No shifts yet.'}</p></div>
+        <div><h1>Close shift</h1><p className="sub num">{shift ? `${shift.status === 'open' ? 'Open' : 'Closed'} shift · business date ${formatBusinessDate(shift.businessDate)} · opened ${formatDateTime(shift.openedAt)} by ${shift.openedBy}` : 'No shifts yet.'}</p></div>
         <div className="actions">
           {data.shifts.length > 1 && (
             <select className="input" style={{ width: 'auto' }} value={shift?.id ?? ''} onChange={(e) => setViewId(e.target.value)} aria-label="Choose shift">
@@ -31,8 +32,8 @@ export function CloseShiftScreen() {
             </select>
           )}
           {shift && <>
-            <button className="btn" onClick={async () => download(`demo-shift-${shift.businessDate}-${shift.id.slice(-6)}.csv`, await shiftCsv(shift.id))} data-testid="export-shift">Export shift CSV</button>
-            <button className="btn" onClick={async () => download(`demo-transactions-${shift.businessDate}-${shift.id.slice(-6)}.csv`, await transactionsCsv(shift.id))} data-testid="export-tx">Export transactions CSV</button>
+            <button type="button" className="btn" onClick={async () => download(`demo-shift-${shift.businessDate}-${shift.id.slice(-6)}.csv`, await shiftCsv(shift.id))} data-testid="export-shift">Export shift CSV</button>
+            <button type="button" className="btn" onClick={async () => download(`demo-transactions-${shift.businessDate}-${shift.id.slice(-6)}.csv`, await transactionsCsv(shift.id))} data-testid="export-tx">Export transactions CSV</button>
           </>}
         </div>
       </div>
@@ -69,36 +70,41 @@ function ShiftView({ shift }: { shift: Shift }) {
       <div className="stack">
         <section className="card">
           <h2 className="sec-title">Cash drawer</h2>
-          <dl className="kv">
-            {row('Opening float', s.openingFloat)}
-            {row('+ Cash sales', s.cashSales)}
-            <dt>− Cash refunds</dt><dd>{formatINR(s.cashRefunds)}</dd>
-            <div className="sep" />
-            {row('Expected cash', s.expectedCash, true, 'expected-cash')}
+          <dl className="cashcmp">
+            <dt>Opening float</dt><dd>{formatINR(s.openingFloat)}</dd>
+            <dt>Cash sales</dt><dd>{s.cashSales ? `+${formatINR(s.cashSales)}` : formatINR(0)}</dd>
+            <dt>Cash refunds</dt><dd>{s.cashRefunds ? `−${formatINR(s.cashRefunds)}` : formatINR(0)}</dd>
+            <div className="rule" />
+            <dt className="big">Expected cash</dt><dd className="big" data-testid="expected-cash">{formatINR(s.expectedCash)}</dd>
+            {closed ? <>
+              <dt className="big">Counted cash</dt><dd className="big">{formatINR(shift.close!.countedCash)}</dd>
+            </> : <>
+              <dt className="big"><label htmlFor="counted-cash">Counted cash</label></dt>
+              <dd><input id="counted-cash" className="input num" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} placeholder="0.00" data-testid="counted" form="close-form" aria-describedby="variance-note" /></dd>
+            </>}
+            <div className="rule" />
+            <dt className="big">Variance</dt>
+            <dd><span className={`variance ${variance === null ? '' : variance === 0 ? 'zero' : 'off'}`} aria-live="polite" data-testid="variance">{variance === null ? '—' : `${variance > 0 ? '+' : ''}${formatINR(variance)}`}</span></dd>
           </dl>
+          <p id="variance-note" className={`vnote ${variance === null ? '' : variance === 0 ? 'zero' : 'off'}`} style={{ textAlign: 'right', marginTop: 4 }}>
+            {variance === null ? 'Count the drawer and type the total.' : variance === 0 ? 'Balanced: the drawer matches the ledger.' : variance < 0 ? `Short by ${formatINR(-variance)}` : `Over by ${formatINR(variance)}`}
+          </p>
           {closed ? (
-            <div className="stack" style={{ marginTop: 14 }}>
-              <dl className="kv">{row('Counted cash', shift.close!.countedCash, true)}</dl>
-              <div><span className="hint">Variance</span><div className={`variance num ${shift.close!.variance === 0 ? 'zero' : 'off'}`} data-testid="variance">{shift.close!.variance > 0 ? '+' : ''}{formatINR(shift.close!.variance)}</div></div>
+            <div className="stack" style={{ marginTop: 12, gap: 10 }}>
               {shift.close!.explanation && <p>Explanation: “{shift.close!.explanation}”</p>}
-              <div className="banner ok" role="status" data-testid="closed-banner">Closed {formatDateTime(shift.close!.closedAt)} by {shift.close!.closedBy}. This snapshot won't change; later refunds go to the next open shift and link back to the sale.</div>
+              <div className="banner ok" role="status" data-testid="closed-banner"><Icon name="check" size={18} /><span>Closed {formatDateTime(shift.close!.closedAt)} by {shift.close!.closedBy}. This snapshot won't change; later refunds go to the next open shift and link back to the sale.</span></div>
             </div>
           ) : (
-            <form className="stack" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); void close(); }}>
-              <label className="field"><span>Counted cash in the drawer</span>
-                <input className="input num" style={{ fontSize: 20 }} inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={formatINR(s.expectedCash)} data-testid="counted" />
-              </label>
-              <div><span className="hint">Variance (counted − expected)</span>
-                <div className={`variance num ${variance === null ? '' : variance === 0 ? 'zero' : 'off'}`} aria-live="polite" data-testid="variance">{variance === null ? '—' : `${variance > 0 ? '+' : ''}${formatINR(variance)}`}</div>
-              </div>
+            <form id="close-form" className="stack" style={{ marginTop: 12, gap: 12 }} onSubmit={(e) => { e.preventDefault(); void close(); }}>
               {variance !== null && variance !== 0 && (
                 <label className="field"><span>Why is it different? (required)</span>
-                  <textarea className="input" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. ₹50 note given as change twice" data-testid="variance-why" />
+                  <textarea className="input" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="For example: ₹50 note given as change twice" data-testid="variance-why" />
                 </label>
               )}
-              {issueCount > 0 && <div className="banner warn">{issueCount} open {issueCount === 1 ? 'issue' : 'issues'} below. You can close anyway; they stay on the list.</div>}
+              {issueCount > 0 && <div className="banner warn"><Icon name="alert" size={18} /><span>{issueCount} open {issueCount === 1 ? 'issue' : 'issues'} in Needs follow-up. You can close anyway; they stay on the list.</span></div>}
               {err && <p className="err" role="alert">{err}</p>}
               <button className="btn primary big wide" disabled={busy || countedP === null || (variance !== 0 && why.trim().length < 4)} data-testid="close-shift">{busy ? 'Closing…' : actor.role === 'manager' ? 'Close shift' : 'Close shift (manager only)'}</button>
+              {actor.role !== 'manager' && <p className="hint">Switch to the manager role at the top right to close the shift.</p>}
             </form>
           )}
         </section>
@@ -123,20 +129,20 @@ function ShiftView({ shift }: { shift: Shift }) {
       </div>
       <section className="card">
         <h2 className="sec-title">Needs follow-up ({issueCount})</h2>
-        {issueCount === 0 && <p className="hint" data-testid="no-issues">Nothing open. Every tender is confirmed or closed.</p>}
+        {issueCount === 0 && <p className="hint" data-testid="no-issues"><Icon name="check" size={16} /> Nothing open. Every tender is confirmed or closed.</p>}
         {issues.pending.map((t) => (
           <div className="issue" key={t.id} data-testid="issue-pending">
             <span className="pill warn">UPI pending</span>
             <span>{formatINR(t.amount)} started {formatTime(t.createdAt)} by {t.createdBy}. Not counted in any total until confirmed.</span>
-            <a className="btn" href={`#/orders/${t.orderId}`}>Open order</a>
+            <a className="btn sm" href={`#/orders/${t.orderId}`}>Open order</a>
           </div>
         ))}
         {issues.stored.map((i) => <StoredIssue key={i.id} id={i.id} kind={i.kind} message={i.message} orderId={i.orderId} />)}
         {issues.openOrders.map((o) => (
           <div className="issue" key={o.id}>
-            <span className="pill">{o.held ? 'Held' : 'Unpaid'}</span>
+            <span className="pill info">{o.held ? 'Held' : 'Unpaid'}</span>
             <span>Order {o.token ? `token ${o.token}` : 'without a token'} has items but no payment. Complete or void it.</span>
-            <a className="btn" href={`#/orders/${o.id}`}>Open order</a>
+            <a className="btn sm" href={`#/orders/${o.id}`}>Open order</a>
           </div>
         ))}
         <p className="hint" style={{ marginTop: 10 }}>Every figure here comes from the saved ledger on this device. Pending UPI is shown but never added to totals.</p>
@@ -156,13 +162,13 @@ function StoredIssue({ id, kind, message, orderId }: { id: string; kind: string;
         {open && (
           <form style={{ display: 'flex', gap: 6, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); R.resolveIssue({ actor }, id, note).then(() => toast('Marked resolved.')).catch((er) => toast(errorText(er), 'bad')); }}>
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did you check or do?" aria-label="Resolution note" autoFocus />
-            <button className="btn dark" disabled={note.trim().length < 3}>Save</button>
+            <button className="btn primary sm" disabled={note.trim().length < 3}>Save</button>
           </form>
         )}
       </span>
       <span style={{ display: 'grid', gap: 6 }}>
-        {orderId && <a className="btn" href={`#/orders/${orderId}`}>Order</a>}
-        {!open && <button className="btn" onClick={() => setOpen(true)}>Resolve</button>}
+        {orderId && <a className="btn sm" href={`#/orders/${orderId}`}>Order</a>}
+        {!open && <button type="button" className="btn sm" onClick={() => setOpen(true)}>Resolve</button>}
       </span>
     </div>
   );
