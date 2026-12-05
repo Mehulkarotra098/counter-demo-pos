@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import csvText from '../data/sample-menu.csv?raw';
+import { SAMPLE_MENU_CSV as csvText } from '../data/sampleMenu';
 import { csvCell, guessMapping, parseCsv, previewMenuImport, toCsv } from '../domain/csv';
 import { searchMenu } from '../domain/search';
 import type { MenuItem } from '../domain/types';

@@ -1,7 +1,7 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../../client/live';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDb } from '../../db/db';
-import * as R from '../../db/repo';
+import * as R from '../../client/api';
 import { formatTime } from '../../domain/businessDate';
 import { newId } from '../../domain/ids';
 import { formatINR, formatPrice, parseRupees } from '../../domain/money';
@@ -11,7 +11,7 @@ import type { Order, PrintRequest, Sale, StatusCheckResult } from '../../domain/
 import { Icon } from '../components/icons';
 import { printReceipt, Receipt, useReceipt } from '../components/Receipt';
 import { Dialog, Money } from '../components/ui';
-import { announce, errorText, testHooks, toast, useActor, useStatus } from '../store';
+import { announce, errorText, isStorageError, testHooks, toast, useActor, useStatus } from '../store';
 
 /** Tendered-amount shortcuts from the bill: the exact amount, then the next round notes above it. */
 export function quickAmounts(total: number) {
@@ -49,8 +49,10 @@ export function PaymentDialog({ order, onClose, onNewOrder }: { order: Order; on
       announce(`Sale saved, receipt ${r.sale.receiptNo}.`);
       if (r.alreadySaved) toast(`This order was already paid: ${r.sale.receiptNo}. No second charge was recorded.`, 'warn');
     } catch (e) {
-      setErr(R.isQuotaError(e) ? 'The browser is out of storage, so the sale was NOT saved. Export a backup in Settings, free space, then try again.' : errorText(e));
-      opRef.current = newId('op');
+      setErr(errorText(e));
+      // A lost connection keeps the same operation ID, so a retry can't make a second sale even if the first
+      // attempt reached the server. A business-rule refusal gets a fresh one.
+      if (!isStorageError(e)) opRef.current = newId('op');
     } finally { setBusy(false); }
   };
 
@@ -108,7 +110,7 @@ export function PaymentDialog({ order, onClose, onNewOrder }: { order: Order; on
                 <b className="num" data-testid="change-due">{change === null ? '—' : formatINR(Math.abs(change))}</b>
               </div>
               {err && <p className="err" role="alert">{err}</p>}
-              {status.storageError && <p className="err" role="alert">This device is not saving right now, so the sale can't be recorded. Close this and choose Check storage.</p>}
+              {status.storageError && <p className="err" role="alert">The last save did not reach the server, so the sale can't be recorded yet. Close this and choose Check connection.</p>}
               <button type="submit" className="btn primary big wide" disabled={busy || change === null || change < 0 || !!status.storageError} data-testid="complete-cash">
                 {busy ? 'Saving sale…' : <>Confirm cash · <span className="num">{formatINR(totals.total)}</span></>}
               </button>
@@ -254,7 +256,7 @@ function SaleDone({ saleId, onClose, onNewOrder }: { saleId: string; onClose: ()
             <span className="tick" aria-hidden="true"><Icon name="check" size={26} /></span>
             <div role="status" aria-live="polite">
               <p style={{ fontSize: 20, fontWeight: 700 }} data-testid="sale-saved">Receipt {sale.receiptNo} saved</p>
-              <p className="hint">{sale.token ? `Token ${sale.token} · ` : ''}<span className="num">{formatINR(sale.totals.total)}</span> · saved on this device</p>
+              <p className="hint">{sale.token ? `Token ${sale.token} · ` : ''}<span className="num">{formatINR(sale.totals.total)}</span> · saved to the server</p>
             </div>
           </div>
           {cash && <div className="change ok"><span>Change to give</span><b className="num" data-testid="done-change">{formatINR(cash.change ?? 0)}</b></div>}

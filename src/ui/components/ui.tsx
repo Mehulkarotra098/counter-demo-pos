@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { formatINR } from '../../domain/money';
-import { DEMO_MANAGER_PIN, errorText, PEOPLE, useActor, useAnnouncement, useToasts } from '../store';
+import { DEMO_MANAGER_PIN, errorText, people, useActor, useAnnouncement, useToasts } from '../store';
 import { Icon } from './icons';
 
 export { Logo } from './icons';
@@ -75,7 +75,7 @@ export function ApprovalDialog({ title, description, confirmLabel, danger, extra
     if (!ok) return;
     setBusy(true); setErr('');
     // The engine checks the PIN (repo.requireApproval); this dialog only collects it.
-    try { await onConfirm(reason.trim(), needPin ? PEOPLE.manager.name : actor.name, needPin ? pin : undefined); onClose(); }
+    try { await onConfirm(reason.trim(), needPin ? people().manager.name : actor.name, needPin ? pin : undefined); onClose(); }
     catch (e) { setErr(/PIN/.test(errorText(e)) ? 'That PIN was not accepted. Ask the shift manager.' : errorText(e)); setBusy(false); }
   };
   return (

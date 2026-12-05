@@ -1,9 +1,9 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../../client/live';
 import { useMemo, useState } from 'react';
-import sampleCsv from '../../data/sample-menu.csv?raw';
+import { SAMPLE_MENU_CSV as sampleCsv } from '../../data/sampleMenu';
 import { getDb } from '../../db/db';
 import { download } from '../../db/exports';
-import * as R from '../../db/repo';
+import * as R from '../../client/api';
 import { guessMapping, MENU_FIELDS, parseCsv, previewMenuImport, REQUIRED_FIELDS, type MenuField } from '../../domain/csv';
 import { formatPrice, parseRupees } from '../../domain/money';
 import { normalize } from '../../domain/search';

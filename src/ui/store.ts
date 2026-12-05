@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { clientPeople } from '../client/outlet';
 import type { Actor, Role } from '../domain/types';
 
 /** Tiny external store for app-wide UI state that isn't part of the ledger. */
@@ -14,22 +15,21 @@ function createStore<T>(initial: T) {
 }
 
 export interface AppStatus {
-  swState: 'unsupported' | 'installing' | 'ready' | 'failed';
-  needRefresh: boolean;
+  /** Live link to the server: first load, up to date, retrying after a failed poll, or paused while idle. */
+  connection: 'connecting' | 'live' | 'retrying' | 'paused';
+  /** Last time this device's copy was confirmed current with the server. */
+  lastSyncAt: number | null;
   online: boolean;
-  persisted: boolean | null;
+  /** Set when a save failed because the server couldn't be reached. Payment is paused until a save succeeds. */
   storageError: string | null;
-  updateSW: ((reload?: boolean) => Promise<void>) | null;
 }
 export const statusStore = createStore<AppStatus>({
-  swState: 'installing', needRefresh: false, online: typeof navigator === 'undefined' ? true : navigator.onLine, persisted: null, storageError: null, updateSW: null,
+  connection: 'connecting', lastSyncAt: null, online: typeof navigator === 'undefined' ? true : navigator.onLine, storageError: null,
 });
 export const useStatus = () => useSyncExternalStore(statusStore.subscribe, statusStore.get);
 
-export const PEOPLE: Record<Role, Actor> = {
-  cashier: { role: 'cashier', name: 'Asha (demo cashier)' },
-  manager: { role: 'manager', name: 'Rohan (demo manager)' },
-};
+/** The two people on duty at this restaurant (cashier and manager). */
+export const people = () => clientPeople();
 export { DEMO_MANAGER_PIN } from '../domain/demo';
 
 const readRole = (): Role => { try { return localStorage.getItem('counter.role') === 'manager' ? 'manager' : 'cashier'; } catch { return 'cashier'; } };
@@ -38,7 +38,7 @@ export function setRole(role: Role) {
   sessionStore.set({ role });
   try { localStorage.setItem('counter.role', role); } catch { /* storage blocked: role resets on reload */ }
 }
-export const useActor = (): Actor => PEOPLE[useSyncExternalStore(sessionStore.subscribe, sessionStore.get).role];
+export const useActor = (): Actor => clientPeople()[useSyncExternalStore(sessionStore.subscribe, sessionStore.get).role];
 
 export interface Toast { id: number; text: string; tone?: 'bad' | 'warn' }
 export const toastStore = createStore<{ toasts: Toast[] }>({ toasts: [] });
@@ -64,23 +64,26 @@ export const testHooks = {
   pauseAfterCommit: () => { try { return localStorage.getItem('counter.pauseAfterCommit') === '1'; } catch { return false; } },
 };
 
-const STORAGE_ERRORS = new Set(['QuotaExceededError', 'UnknownError', 'AbortError', 'DatabaseClosedError', 'InvalidStateError', 'OpenFailedError', 'DataError']);
-/** True when the browser's storage itself failed (full, closed, broken), as opposed to a business rule saying no. */
+/**
+ * Failures of saving itself, as opposed to a business rule saying no: the server couldn't be reached
+ * (`NetworkError`), or it answered that it couldn't write to the database (`SaveFailedError`).
+ */
+const SAVE_ERRORS = new Set(['NetworkError', 'SaveFailedError']);
 export function isStorageError(e: unknown) {
-  const err = e as { name?: string; inner?: { name?: string } } | null;
-  return !!err && (STORAGE_ERRORS.has(err.name ?? '') || STORAGE_ERRORS.has(err.inner?.name ?? ''));
+  const err = e as { name?: string } | null;
+  return !!err && SAVE_ERRORS.has(err.name ?? '');
 }
 
 /**
- * Message for a failed action. Storage failures also switch the app into "Needs attention": the header stops
- * saying "Saved on this device" and payment is blocked until a save succeeds again.
+ * Message for a failed action. A failed save also switches the app into "Needs attention": the header stops
+ * saying "Saved to the server" and payment is blocked until a save (or Check connection) succeeds again.
  */
 export function errorText(e: unknown) {
   if (isStorageError(e)) {
-    const full = (e as { name?: string; inner?: { name?: string } }).name === 'QuotaExceededError' || (e as { inner?: { name?: string } }).inner?.name === 'QuotaExceededError';
-    const msg = full
-      ? 'This device is out of storage, so the last change was NOT saved. The order on screen is kept. Free up space or export a backup, then choose Check storage.'
-      : 'This device could not save the last change. The order on screen is kept. Choose Check storage to try again.';
+    const offline = (e as { name?: string }).name === 'NetworkError';
+    const msg = offline
+      ? "Couldn't reach the server, so the last change was NOT saved. The order on screen is kept. Check the internet connection, then choose Check connection."
+      : 'The server could not save the last change, so it was NOT saved. The order on screen is kept. Choose Check connection to try again.';
     statusStore.set({ storageError: msg });
     return msg;
   }

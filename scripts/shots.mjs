@@ -3,30 +3,42 @@
 // a long bill, browser zoom, and the other screens. Usage: npm run build && npm run shots
 //   SHOTS_DIR=… to write elsewhere (default docs/screens), SHOTS_DPR=1 for quick review captures.
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4175;
 const URL_ = `http://localhost:${PORT}/`;
-const OUT = (process.env.SHOTS_DIR ?? new URL('../docs/screens/', import.meta.url).pathname).replace(/\/?$/, '/');
+// The automated checks use their own hidden restaurant, so they never touch the showcase ones.
+const APP = `${URL_}r/e2e`;
+const API = `${URL_}api/o/e2e/`;
+const OUT = join(process.env.SHOTS_DIR ?? fileURLToPath(new URL('../docs/screens/', import.meta.url)), '/');
 const DPR = Number(process.env.SHOTS_DPR ?? 2);
 mkdirSync(OUT, { recursive: true });
 
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-for (let i = 0; i < 50; i++) { try { if ((await fetch(URL_)).ok) break; } catch { /* wait */ } await sleep(200); }
+// The production build on a throwaway local Postgres (never Neon).
+const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', String(PORT)], {
+  stdio: 'ignore', env: { ...process.env, DATABASE_URL: '', POSTGRES_URL: '', COUNTER_PGLITE_DIR: join(mkdtempSync(join(tmpdir(), 'counter-shots-')), 'pg') },
+});
+for (let i = 0; i < 150; i++) { try { if ((await fetch(`${URL_}api/health`)).ok) break; } catch { /* wait */ } await sleep(200); }
+/** Each capture starts from a clean demo, as a new browser profile did before the data moved to the server. */
+const resetServer = () => fetch(`${API}rpc/resetDemo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args: ['clean'] }) });
 const browser = await chromium.launch();
 const shot = async (p, name, opts = {}) => { await p.locator('.toast').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {}); await p.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => {})))); await sleep(250); await p.screenshot({ path: `${OUT}${name}.png`, ...opts }); console.log(`  ${name}.png`); };
 
 async function ctxAt(width, height, extra = {}) {
+  await resetServer();
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: DPR, ...extra });
   await ctx.addInitScript(() => { window.print = () => {}; });
   return ctx;
 }
 async function start(ctx, hash = '#/register') {
   const p = await ctx.newPage();
-  await p.goto(URL_ + hash);
+  await p.goto(APP + hash);
   await p.getByTestId('float-input').fill('2000');
   await p.getByTestId('open-shift').click();
   await p.getByTestId('search').waitFor();
@@ -107,11 +119,11 @@ try {
     for (const q of ['chai', 'mc', 'fc', 'amer', 'ps', 'vgs', 'bmt', 'club', 'vp', 'samosa', 'fries', 'pb', 'poha', 'brownie']) { await add(p, q); await sleep(150); }
     await p.getByTestId('search').fill(''); await p.getByTestId('search').blur();
     await shot(p, 'laptop-09-long-bill');
-    const k = await ctx.newPage(); await k.goto(URL_ + '#/kitchen'); await k.getByTestId('kitchen').waitFor();
+    const k = await ctx.newPage(); await k.goto(APP + '#/kitchen'); await k.getByTestId('kitchen').waitFor();
     await shot(k, 'laptop-10-kitchen');
-    await k.goto(URL_ + '#/orders'); await k.locator('tbody tr').first().click(); await k.getByTestId('order-detail').waitFor();
+    await k.goto(APP + '#/orders'); await k.locator('tbody tr').first().click(); await k.getByTestId('order-detail').waitFor();
     await shot(k, 'laptop-11-orders');
-    await k.goto(URL_ + '#/close'); await k.getByTestId('counted').fill('2430.50');
+    await k.goto(APP + '#/close'); await k.getByTestId('counted').fill('2430.50');
     await shot(k, 'laptop-12-close-shift');
     await ctx.close();
   }

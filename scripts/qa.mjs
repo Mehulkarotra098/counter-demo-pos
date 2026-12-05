@@ -1,3 +1,8 @@
+// ARCHIVED: the Q01–Q15 audit matrix of the browser-only (Vite + IndexedDB) build of 5 December 2026, kept with
+// its recorded results in docs/qa/. It tests offline billing and browser storage, which no longer apply now that
+// the data lives on the server, and it still starts `vite preview`, so it only runs on the main branch from before
+// the Next.js conversion. The current build is checked by `npm run e2e` (83 browser checks), `npm test` and
+// `npm run test:pg`.
 // QA matrix Q01–Q15 from the audit brief, run against the production build with Playwright.
 // The same script runs on the baseline and on the fixed build so results compare one-to-one.
 // Usage: npm run build && QA_LABEL=final node scripts/qa.mjs     (writes docs/qa/<label>/results.json + screenshots)

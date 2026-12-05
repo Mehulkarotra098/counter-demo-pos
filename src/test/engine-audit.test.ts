@@ -3,7 +3,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CounterDB, getDb, setDb } from '../db/db';
+import { getDb, setDb } from '../db/db';
+import { freshDb } from './db';
 import * as R from '../db/repo';
 import { toCsv } from '../domain/csv';
 import { newId } from '../domain/ids';
@@ -21,7 +22,7 @@ async function orderWith(...names: string[]) {
 }
 
 beforeEach(async () => {
-  setDb(new CounterDB(`audit-${Math.random()}`));
+  setDb(await freshDb());
   await R.ensureSetup();
   await R.openShift(manager, { openingFloat: 100000, opId: op() });
 });

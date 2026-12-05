@@ -1,8 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useLiveQuery } from '../../client/live';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { getDb } from '../../db/db';
-import * as R from '../../db/repo';
+import * as R from '../../client/api';
 import { formatTime } from '../../domain/businessDate';
 import { newId } from '../../domain/ids';
 import { kitchenDelta, unsentCount } from '../../domain/kitchen';
@@ -204,7 +204,7 @@ function Register() {
         </div>
         {!status.online && (
           <p className="banner info offline-note" role="status" data-testid="offline-note">
-            <Icon name="offline" size={18} /><span>Offline. Orders are saved on this device and you can keep taking cash orders. UPI status checks wait for a connection.</span>
+            <Icon name="offline" size={18} /><span>No connection to the server. Orders are saved on the server, so new items and payments can't be saved until the connection is back. Nothing already saved is lost.</span>
           </p>
         )}
         <CategoryStrip cats={cats} active={searching ? null : cat} current={cat} onPick={pickCat} />
@@ -441,8 +441,8 @@ function Bill({ order, menu, inSheet, onClose, onEdit, onSend, onReview }: {
             <Icon name="alert" size={18} /><span>{status.storageError} Payment is paused until saving works.</span>
             <button type="button" className="btn sm" disabled={checking} data-testid="storage-retry" onClick={async () => {
               setChecking(true);
-              try { await R.checkStorage(); statusStore.set({ storageError: null }); toast('Saving works again.'); } catch (e) { toast(errorText(e), 'bad'); } finally { setChecking(false); }
-            }}>Check storage</button>
+              try { await R.checkStorage(); statusStore.set({ storageError: null }); toast('Connected. Saving works again.'); } catch (e) { toast(errorText(e), 'bad'); } finally { setChecking(false); }
+            }}>Check connection</button>
           </div>
         )}
       </div>
@@ -476,7 +476,7 @@ function Bill({ order, menu, inSheet, onClose, onEdit, onSend, onReview }: {
             <span>{pending ? 'Resume payment' : 'Review payment'}</span>
             <span className="amt"><span className="num">{formatINR(totals.total)}</span><kbd>F8</kbd></span>
           </button>
-          {(!hasLines || status.storageError) && <span id="pay-why" className="sr">{status.storageError ? 'Payment is paused because this device is not saving.' : 'Add an item before reviewing payment.'}</span>}
+          {(!hasLines || status.storageError) && <span id="pay-why" className="sr">{status.storageError ? 'Payment is paused because the last save did not reach the server.' : 'Add an item before reviewing payment.'}</span>}
         </div>
       </div>
       {dlg === 'discount' && (
