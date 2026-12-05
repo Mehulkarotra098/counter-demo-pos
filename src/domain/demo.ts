@@ -1,3 +1,4 @@
+import type { Outlet } from './outlets';
 import type { Actor, Role } from './types';
 
 /**
@@ -12,3 +13,9 @@ export const PEOPLE: Record<Role, Actor> = {
   cashier: { role: 'cashier', name: 'Asha (demo cashier)' },
   manager: { role: 'manager', name: 'Rohan (demo manager)' },
 };
+
+/** The two people on duty at a restaurant: its first cashier and its manager (the test outlet keeps Asha and Rohan). */
+export function peopleFor(outlet: Outlet): Record<Role, Actor> {
+  if (!outlet.sim) return PEOPLE;
+  return { cashier: { role: 'cashier', name: outlet.sim.cashiers[0]! }, manager: { role: 'manager', name: outlet.sim.managers[0]! } };
+}

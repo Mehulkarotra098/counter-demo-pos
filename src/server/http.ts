@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { DomainError, OpReusedError } from '../db/repo';
 import { ConstraintError } from '../db/store';
 
@@ -26,3 +27,12 @@ export function errorResponse(e: unknown, where: string) {
 
 /** For a restaurant name that isn't on the list. */
 export const unknownOutlet = (slug: string) => json({ ok: false, kind: 'bad_request', message: `There is no restaurant called ${slug.slice(0, 40)}.` } satisfies ApiError, 404);
+
+/**
+ * Work that may finish after the reply has gone. On Vercel `after` keeps the function alive for it; outside a
+ * Next.js request (tests, scripts) it simply runs on.
+ */
+export function inBackground(task: () => Promise<unknown>) {
+  const run = () => task().catch((e) => console.error('[counter] background task failed', e));
+  try { after(run); } catch { void run(); }
+}

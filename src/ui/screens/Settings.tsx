@@ -2,6 +2,7 @@ import { useLiveQuery } from '../../client/live';
 import { useEffect, useState } from 'react';
 import { download } from '../../db/exports';
 import * as R from '../../client/api';
+import { clientOutlet } from '../../client/outlet';
 import { formatDateTime } from '../../domain/businessDate';
 import { Dialog } from '../components/ui';
 import { errorText, toast, useStatus } from '../store';
@@ -18,6 +19,7 @@ export function SettingsScreen() {
     fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then(setHealth).catch(() => setHealth({ ok: false }));
   }, []);
   if (!settings) return <div className="page" aria-busy="true" />;
+  const shared = clientOutlet().showcase;
   const save = (p: Partial<R.Settings>) => R.saveSettings(p).catch((e) => toast(errorText(e), 'bad'));
   const exportBackup = async () => {
     const b = await R.exportAll();
@@ -57,6 +59,7 @@ export function SettingsScreen() {
               <dt>Last backup export</dt><dd>{exportedAt ? `${formatDateTime(exportedAt)} (from this device)` : 'Never, from this device'}</dd>
             </dl>
             {status.storageError && <div className="banner bad" role="alert">{status.storageError}</div>}
+            {shared ? <p className="hint">{clientOutlet().name} is a shared demo restaurant with a month of trading history. Its figures are in the <a href={`/admin?outlet=${clientOutlet().slug}`}>owner dashboard</a>, as a daily report you can download; backup and restore are off here.</p> : <>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button className="btn" onClick={exportBackup} data-testid="export-backup">Export backup (JSON)</button>
               <label className="btn">Restore a backup
@@ -68,6 +71,7 @@ export function SettingsScreen() {
               </label>
             </div>
             <p className="hint">The backup is a JSON file of every table on the server. Restoring one replaces the data for every device using this demo.</p>
+            </>}
           </section>
           <section className="card stack">
             <h2 className="sec-title">Shift close policy</h2>
@@ -79,12 +83,14 @@ export function SettingsScreen() {
           </section>
           <section className="card stack">
             <h2 className="sec-title">Demo data</h2>
+            {shared ? <p>This restaurant keeps trading on its own through the day, so the kitchen and dashboard always have something to show. To start its history again, use <b>Rebuild history</b> in the <a href={`/admin?outlet=${clientOutlet().slug}`}>owner dashboard</a>.</p> : <>
             <p>Start again with the sample menu only, or load an example day: a closed shift from yesterday with cash and UPI sales, a discount, a void, a refund and a ₹20 cash variance.</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button className="btn" onClick={() => setReset('clean')} data-testid="reset-clean">Start clean</button>
               <button className="btn" onClick={() => setReset('example')} data-testid="reset-example">Load example day</button>
             </div>
             <p className="hint">Both erase every order, sale and shift on the server, for every device using this demo. You'll be asked to export a backup first.</p>
+            </>}
           </section>
         </div>
       </div>

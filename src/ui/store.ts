@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { PEOPLE } from '../domain/demo';
+import { clientPeople } from '../client/outlet';
 import type { Actor, Role } from '../domain/types';
 
 /** Tiny external store for app-wide UI state that isn't part of the ledger. */
@@ -28,7 +28,8 @@ export const statusStore = createStore<AppStatus>({
 });
 export const useStatus = () => useSyncExternalStore(statusStore.subscribe, statusStore.get);
 
-export { PEOPLE };
+/** The two people on duty at this restaurant (cashier and manager). */
+export const people = () => clientPeople();
 export { DEMO_MANAGER_PIN } from '../domain/demo';
 
 const readRole = (): Role => { try { return localStorage.getItem('counter.role') === 'manager' ? 'manager' : 'cashier'; } catch { return 'cashier'; } };
@@ -37,7 +38,7 @@ export function setRole(role: Role) {
   sessionStore.set({ role });
   try { localStorage.setItem('counter.role', role); } catch { /* storage blocked: role resets on reload */ }
 }
-export const useActor = (): Actor => PEOPLE[useSyncExternalStore(sessionStore.subscribe, sessionStore.get).role];
+export const useActor = (): Actor => clientPeople()[useSyncExternalStore(sessionStore.subscribe, sessionStore.get).role];
 
 export interface Toast { id: number; text: string; tone?: 'bad' | 'warn' }
 export const toastStore = createStore<{ toasts: Toast[] }>({ toasts: [] });

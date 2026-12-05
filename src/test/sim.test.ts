@@ -48,6 +48,13 @@ describe('demo generator', () => {
     expect(shifts.filter((s) => s.status === 'closed')).toHaveLength(35);
     expect(shifts.filter((s) => s.status === 'open')).toHaveLength(1);
     expect(sales.length).toBeGreaterThan(35 * 100);
+    // Every UPI attempt that ended in cash is checked within the day: nothing stays open from a closed day.
+    const issues = [...(archive.issues ?? []), ...live('issues')] as { status: string; shiftId: string }[];
+    const openShiftIds = new Set((live('shifts') as { id: string; status: string }[]).filter((x) => x.status === 'open').map((x) => x.id));
+    expect(issues.length).toBeGreaterThan(20);
+    expect(issues.filter((i) => i.status === 'open' && !openShiftIds.has(i.shiftId))).toEqual([]);
+    // Refunds really happen (they are planned only on cash sales, which the engine can refund).
+    expect((archive.refunds ?? []).length + live('refunds').length).toBeGreaterThan(5);
     expect(ms).toBeLessThan(60_000);
   }, 120_000);
 

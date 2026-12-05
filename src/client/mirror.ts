@@ -2,6 +2,7 @@ import { setDb } from '../db/db';
 import { createMemoryDb } from '../db/memory';
 import type { SyncPayload } from '../server/sync';
 import { statusStore } from '../ui/store';
+import { apiBase } from './outlet';
 
 /**
  * The browser's live copy of the outlet's data. Screens read from it (through getDb(), useLiveQuery and the
@@ -55,7 +56,7 @@ let failures = 0;
 let started = false;
 
 async function pull(): Promise<void> {
-  const res = await fetch(`/api/sync?since=${rev}&epoch=${encodeURIComponent(epoch ?? '')}`, { cache: 'no-store' });
+  const res = await fetch(`${apiBase()}/sync?since=${rev}&epoch=${encodeURIComponent(epoch ?? '')}`, { cache: 'no-store' });
   const body = (await res.json().catch(() => null)) as { ok: boolean; sync?: SyncPayload; message?: string } | null;
   if (!res.ok || !body?.ok) throw new Error(body?.message ?? `Sync failed (${res.status})`);
   applySync(body.sync);

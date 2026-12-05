@@ -144,6 +144,16 @@ describe('API on Postgres', () => {
     expect((await sync(0, null, 'udupi-tiffin')).rows.sales).toHaveLength(1);
   });
 
+  it('the shared showcase restaurants cannot be wiped, restored or downloaded whole', async () => {
+    for (const op of ['resetDemo', 'exportAll']) {
+      const r = await call(op, op === 'resetDemo' ? ['clean'] : [], {}, 'udupi-tiffin');
+      expect(r.status).toBe(422);
+      expect(r.body.message).toMatch(/owner panel/);
+    }
+    // The hidden test restaurant keeps them.
+    expect((await call('exportAll', [])).status).toBe(200);
+  });
+
   it('an unknown restaurant is refused', async () => {
     expect((await call('newOrder', [], {}, 'nowhere')).status).toBe(404);
   });

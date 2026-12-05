@@ -30,7 +30,8 @@ function windowed(schema: string, t: LedgerTable): string {
   const open = `(select id from ${schema}.shifts where status = 'open')`;
   switch (t) {
     case 'menu': case 'meta': return 'true';
-    case 'shifts': return `status = 'open' or opened_at >= $1`;
+    // Any shift whose orders or sales are being sent comes too, however long ago it opened.
+    case 'shifts': return `status = 'open' or opened_at >= $1 or id in (select shift_id from ${schema}.orders where updated_at >= $1) or id in (select shift_id from ${schema}.sales where created_at >= $1)`;
     case 'orders': return `shift_id in ${open} or updated_at >= $1`;
     case 'sales': case 'tenders': case 'refunds': return `shift_id in ${open} or created_at >= $1`;
     case 'tickets': return `status <> 'ready' or created_at >= $1`;

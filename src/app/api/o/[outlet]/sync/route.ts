@@ -1,5 +1,6 @@
 import { ensureSetup } from '../../../../../db/repo';
-import { errorResponse, json, unknownOutlet } from '../../../../../server/http';
+import { advanceOutlet } from '../../../../../server/demo';
+import { errorResponse, inBackground, json, unknownOutlet } from '../../../../../server/http';
 import { pgDb } from '../../../../../server/pgdb';
 import { inOutlet, outletFromSlug } from '../../../../../server/scope';
 import { readChanges } from '../../../../../server/sync';
@@ -19,6 +20,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ outlet: 
   try {
     // First load: make sure the register and the restaurant's menu exist.
     if (since === 0) await inOutlet(outlet, () => pgDb(outlet).transaction('rw', null, () => ensureSetup()));
+    // A demo restaurant keeps trading while someone is looking: its next orders arrive like another register's.
+    if (outlet.sim) inBackground(() => advanceOutlet(outlet));
     return json({ ok: true, sync: await readChanges(outlet, since, epoch) });
   } catch (e) {
     return errorResponse(e, `sync ${slug}`);

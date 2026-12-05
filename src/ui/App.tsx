@@ -1,6 +1,7 @@
 import { useLiveQuery } from '../client/live';
 import { useEffect, useState } from 'react';
 import { startSync } from '../client/mirror';
+import { clientOutlet, setClientOutlet } from '../client/outlet';
 import { getDb } from '../db/db';
 import * as R from '../client/api';
 import { formatTime } from '../domain/businessDate';
@@ -14,7 +15,7 @@ import { MenuScreen } from './screens/Menu';
 import { OrdersScreen } from './screens/Orders';
 import { RegisterScreen } from './screens/Register';
 import { SettingsScreen } from './screens/Settings';
-import { PEOPLE, setRole, useActor, useStatus } from './store';
+import { people, setRole, useActor, useStatus } from './store';
 
 const ROUTES = ['register', 'orders', 'kitchen', 'close', 'menu', 'settings'] as const;
 type Route = (typeof ROUTES)[number];
@@ -25,7 +26,9 @@ function parseHash(): { route: Route; arg?: string } {
 }
 const TITLES: Record<Route, string> = { register: 'Register', kitchen: 'Kitchen', orders: 'Orders', close: 'Close shift', menu: 'Menu', settings: 'Settings' };
 
-export function App() {
+export function App({ outlet }: { outlet: string }) {
+  // Before anything talks to the server: this tab is the register of the restaurant in the URL.
+  useState(() => { setClientOutlet(outlet); return outlet; });
   const [ready, setReady] = useState<'loading' | 'ok' | string>('loading');
   const [loc, setLoc] = useState(parseHash());
   useEffect(() => {
@@ -39,7 +42,7 @@ export function App() {
       setReady("This device couldn't reach the Counter server, so nothing can be shown or saved yet. Check the internet connection.");
     });
   }, []);
-  useEffect(() => { document.title = `${TITLES[loc.route]} · Counter Demo`; }, [loc.route]);
+  useEffect(() => { document.title = `${TITLES[loc.route]} · ${clientOutlet().name} · Counter Demo`; }, [loc.route]);
 
   if (ready === 'loading') return <div className="page" aria-busy="true" />;
   if (ready !== 'ok') return <ServerUnreachable message={ready} />;
@@ -73,7 +76,7 @@ function Rail({ route }: { route: Route }) {
   );
   return (
     <nav className="rail" aria-label="Main">
-      <a className="rail-mark" href="#/register" aria-label="Counter Demo: go to the register"><Logo size={34} /></a>
+      <a className="rail-mark" href="/" aria-label="Counter Demo: all restaurants"><Logo size={34} /></a>
       {item('register', 'register', 'Register')}
       {item('orders', 'orders', 'Orders')}
       {item('kitchen', 'kitchen', 'Kitchen')}
@@ -95,7 +98,7 @@ function WorkspaceHeader({ route }: { route: Route }) {
   return (
     <header className="wh">
       <div className="wh-where">
-        <b>{reg?.outletName ?? 'Demo Café'}</b>
+        <a className="wh-outlet" href="/" title="Switch restaurant"><span className="dot" style={{ background: clientOutlet().accent }} aria-hidden="true" /><b>{reg?.outletName ?? clientOutlet().name}</b><span className="sr"> (switch restaurant)</span></a>
         <span className="reg">Register {reg?.label ?? 'R1'}</span>
         <span className="demo-tag" title="Synthetic data. Not for real sales.">Demo</span>
       </div>
@@ -115,8 +118,8 @@ function WorkspaceHeader({ route }: { route: Route }) {
       </div>
       <label><span className="sr">Signed in as</span>
         <select className="rolesel" value={actor.role} onChange={(e) => setRole(e.target.value === 'manager' ? 'manager' : 'cashier')} data-testid="role">
-          <option value="cashier">{PEOPLE.cashier.name.replace(' (demo cashier)', '')} · Cashier</option>
-          <option value="manager">{PEOPLE.manager.name.replace(' (demo manager)', '')} · Manager</option>
+          <option value="cashier">{people().cashier.name.replace(' (demo cashier)', '')} · Cashier</option>
+          <option value="manager">{people().manager.name.replace(' (demo manager)', '')} · Manager</option>
         </select>
       </label>
     </header>

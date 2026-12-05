@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-05T14:06:30.559Z",
+  "ranAt": "2026-12-05T17:23:22.352Z",
   "browser": "Chromium (Playwright 1.65.2)",
-  "passed": 82,
-  "total": 83,
+  "passed": 100,
+  "total": 100,
   "results": [
     {
       "flow": "1. Laptop 1366×768, keyboard: sample order → kitchen on another device → cash → receipt → close → export",
@@ -294,9 +294,9 @@
     },
     {
       "flow": "7. Menu import rejects bad files without partial writes; exports are spreadsheet-safe; failure states",
-      "name": "flow completed without an exception",
-      "ok": false,
-      "detail": "locator.waitFor: Timeout 8000ms exceeded. Call log: \u001b[2m - waiting for getByText('Can\\'t reach the Counter server') to be visible\u001b[22m"
+      "name": "no server connection shows a clear message instead of a broken register",
+      "ok": true,
+      "detail": ""
     },
     {
       "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
@@ -499,6 +499,108 @@
     {
       "flow": "8. Redesigned register: layout, targets, focus, held order, print trouble, accessibility",
       "name": "200% zoom: the page scrolls normally, nothing is cut off sideways, and View order stays reachable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "home lists the five demo restaurants",
+      "ok": true,
+      "detail": "5 cards"
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "each restaurant links to its own register",
+      "ok": true,
+      "detail": "/r/counter-cafe#/register, /r/udupi-tiffin#/register, /r/nawab-biryani#/register, /r/chaat-gali#/register, /r/thali-ghar#/register"
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "home: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "an unknown restaurant address answers 404",
+      "ok": true,
+      "detail": "404"
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "owner panel overview: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "choosing a period puts it in the address, so the view can be shared",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "choosing a restaurant narrows the panel to it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "owner panel restaurants: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "owner panel daily: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "owner panel live: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "owner panel items: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "owner panel cash: axe finds no violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "phone 360 px: / never scrolls sideways",
+      "ok": true,
+      "detail": "0px too wide"
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "phone 360 px: /admin never scrolls sideways",
+      "ok": true,
+      "detail": "0px too wide"
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "phone 360 px: /admin?range=7d#daily never scrolls sideways",
+      "ok": true,
+      "detail": "0px too wide"
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "phone 360 px: /admin?range=7d#cash never scrolls sideways",
+      "ok": true,
+      "detail": "0px too wide"
+    },
+    {
+      "flow": "9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility",
+      "name": "phone: sections are chosen from a list, not a sideways menu",
       "ok": true,
       "detail": ""
     }

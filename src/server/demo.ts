@@ -22,6 +22,9 @@ import { inScope } from './scope';
  * Nothing here bypasses the engine: the rows written are exactly what the engine produced.
  */
 export const HISTORY_DAYS = 35;
+export const BUILT_KEY = 'demoBuiltAt';
+/** A rebuild replaces a restaurant's whole history, so it can't be repeated more often than this. */
+export const REBUILD_COOLDOWN_MS = 10 * 60_000;
 /** Older days are removed so a demo that runs for months stays small. */
 const KEEP_DAYS = 42;
 /** Don't bother re-checking a restaurant more often than this. */
@@ -78,6 +81,7 @@ export async function rebuildOutlet(outlet: Outlet, now = Date.now(), days = HIS
   await pg.transaction('rw', null, async () => {
     for (const t of LEDGER_TABLES) await pg.table(t).clear(); // also moves every device to a fresh full load
     await writeRows(pg, out);
+    await pg.meta.put({ key: BUILT_KEY, value: new Date(started).toISOString() });
   });
   return { outlet: outlet.slug, events: res.events, sales: out.sales?.length ?? 0, generatedMs, totalMs: Date.now() - started };
 }

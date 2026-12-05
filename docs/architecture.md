@@ -1,6 +1,27 @@
-# Counter Demo — architecture
+# Counter Demo: architecture
 
-_Status: written 5 December 2026 against the code in `src/`. "Counter Demo" is a working name; all data is synthetic._
+## Now: Next.js and Neon Postgres, five restaurants (December 2026)
+
+The demo was rebuilt as a web app with a server. Everything from "The original browser-only design" onwards describes the first version and is kept as history; the engine rules it describes (money in paise, ledger invariants, kitchen deltas, shift close) still hold, but where it mentions Dexie, IndexedDB, the service worker or offline billing, read "Postgres on the server" instead.
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Restaurants | `src/domain/outlets.ts` | Five showcase restaurants and one hidden test restaurant (`e2e`). Each has a Postgres schema (`o_<slug>`), a lock key, a menu, an accent colour and a trading profile. |
+| Engine | `src/db/repo.ts` | The only code that changes data. Runs on the server, inside one Postgres transaction per request, under `pg_advisory_xact_lock(746002, <restaurant>)`. |
+| Request scope | `src/server/scope.ts`, `src/db/db.ts` | AsyncLocalStorage carries the restaurant and its database for the request, so the engine needs no restaurant argument. |
+| Storage | `src/server/pgdb.ts`, `schema.ts`, `driver.ts` | Each table keeps a `doc` jsonb column plus the indexed columns the engine queries. `public.schema_meta` holds the schema version; migration runs on first use under its own lock. `pg` on Vercel (Neon), PGlite locally and in tests. |
+| API | `src/app/api/o/[outlet]/rpc/[op]`, `.../sync` | One route per engine operation (arguments checked with zod) and a change feed: a revision number per restaurant, plus deletions. The first load is a window: menu and settings, the open shift, the last 36 hours, and any shift those rows belong to. |
+| Browser | `src/client/` | Calls the API and keeps a copy of the window it was sent, so screens read instantly. It polls for changes every two seconds while in use and pauses after 30 idle minutes. Nothing is written on the device. |
+| Demo trading | `src/sim/`, `src/server/demo.ts` | A seeded plan per restaurant per day, played through the engine with the clock set to each event. *Rebuild* plays 35 days in memory and writes them in one transaction. *Advance* (at most every 45 s, when a register or the dashboard is opened) plays from where it stopped to now and writes back only changed rows. Every event has its own instant, so a run can stop and resume anywhere with the same result. |
+| Dashboard | `src/server/dashboard.ts`, `src/admin/` | SQL over every restaurant's schema (`union all` with the restaurant's slug), India-time business days ending at 4 am. One request returns the figures for the chosen period, the period before it for comparison, today's live state, the heatmap of the last four weeks, items, staff, shift closes and exceptions. Charts are hand-built SVG with tooltips, keyboard focus and a table view each. |
+
+**Guards.** The five showcase restaurants refuse `resetDemo`, `restoreAll` and `exportAll`: a month of history would exceed a function's 4.5 MB reply, and a visitor must not be able to wipe them. *Rebuild history* has a 10-minute cooldown per restaurant. Tests strip every database address before they run, so they can never reach the live database.
+
+---
+
+# The original browser-only design
+
+_Status: written 5 December 2026 against the browser-only code. "Counter Demo" is a working name; all data is synthetic._
 
 **What exists today:** a browser-only POS demo for one café register. React 18 + strict TypeScript + Vite, a Workbox service worker (via `vite-plugin-pwa`) for the app shell, and Dexie 4 over IndexedDB for every record. There is **no backend, no account system, no real payment, no real tax setup and no direct printer control**.
 

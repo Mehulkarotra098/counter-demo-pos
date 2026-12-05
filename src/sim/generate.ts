@@ -131,15 +131,16 @@ export function planDay(outlet: Outlet, menu: MenuItem[], date: string) {
     const r = rng.next();
     const voided = r < 0.012;
     const payRoll = rng.next();
+    const pay: PlannedOrder['pay'] = payRoll < 0.015 ? 'upi_then_cash' : payRoll < 0.015 + sim.upiShare ? 'upi' : 'cash';
     return {
       idx, at, lines,
       type: rng.chance(sim.dineInShare) ? 'dine-in' : 'takeaway',
       cashier: sim.cashiers[rng.weighted(sim.cashiers.map((_, i) => (i === 0 ? 1.4 : 1)))]!,
-      pay: payRoll < 0.015 ? 'upi_then_cash' : payRoll < 0.015 + sim.upiShare ? 'upi' : 'cash',
+      pay,
       exact: rng.chance(0.35),
       ...(rng.chance(0.03) ? { discount: rng.chance(0.7) ? { kind: 'percent' as const, value: 1000, reason: rng.pick(DISCOUNT_REASONS) } : { kind: 'fixed' as const, value: rng.pick([2000, 3000, 5000]), reason: rng.pick(DISCOUNT_REASONS) } } : {}),
       ...(voided ? { voidReason: rng.pick(VOID_REASONS) } : {}),
-      ...(!voided && rng.chance(0.008) ? { refund: { afterMin: rng.int(15, 70), reason: rng.pick(REFUND_REASONS) } } : {}),
+      ...(rng.chance(0.024) && !voided && pay !== 'upi' ? { refund: { afterMin: rng.int(15, 70), reason: rng.pick(REFUND_REASONS) } } : {}),
       prepStartMin: rng.int(1, 3),
       prepMin: rng.int(sim.prepMinutes[0], sim.prepMinutes[1]) + (rng.chance(0.08) ? rng.int(6, 14) : 0),
     };
@@ -162,6 +163,9 @@ export function planDay(outlet: Outlet, menu: MenuItem[], date: string) {
     if (o.pay === 'upi_then_cash') events.push({ at: Math.min(closeAt - 120_000, o.at + 12 * 60_000), kind: 'resolve', idx: o.idx });
   }
   events.sort((a, b) => a.at - b.at || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+  // Every step gets its own instant. The player resumes after the last instant it played, so two steps sharing one
+  // (a 12-minute cook and the 12-minute UPI check, say) would otherwise lose the second.
+  for (let i = 1; i < events.length; i++) if (events[i]!.at <= events[i - 1]!.at) events[i]!.at = events[i - 1]!.at + 1;
   return { date, orders, events, openAt, closeAt, float: sim.float * 100, variance, varianceReason, manager: sim.managers[0]! };
 }
 export type DayPlan = ReturnType<typeof planDay>;

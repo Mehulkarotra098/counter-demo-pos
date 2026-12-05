@@ -15,6 +15,9 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4174;
 const LIVE = process.env.E2E_URL ? process.env.E2E_URL.replace(/\/?$/, '/') : null;
 const URL_ = LIVE ?? `http://localhost:${PORT}/`;
+// The automated checks use their own hidden restaurant, so they never touch the showcase ones.
+const APP = `${URL_}r/e2e`;
+const API = `${URL_}api/o/e2e/`;
 const EV = fileURLToPath(new URL('../docs/evidence/', import.meta.url));
 mkdirSync(EV, { recursive: true });
 
@@ -34,12 +37,12 @@ console.log(`Testing ${URL_}${LIVE ? ' (live deployment)' : ' (local production 
 
 /** Server-side truth: every table as the server holds it (the browser's copy is not trusted for counting). */
 async function snapshot() {
-  const r = await fetch(`${URL_}api/sync?since=0`, { cache: 'no-store' });
+  const r = await fetch(`${API}sync?since=0`, { cache: 'no-store' });
   return (await r.json()).sync.rows;
 }
 /** Back to a clean demo (sample menu, no shift) on the server: what a brand-new browser profile used to be. */
 async function resetServer() {
-  const r = await fetch(`${URL_}api/rpc/resetDemo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args: ['clean'] }) });
+  const r = await fetch(`${API}rpc/resetDemo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args: ['clean'] }) });
   if (!(await r.json()).ok) throw new Error('reset failed');
 }
 
@@ -55,7 +58,7 @@ async function open(ctx, hash = '#/register') {
   const p = await ctx.newPage();
   p.__errors = [];
   p.on('pageerror', (e) => p.__errors.push(e.message));
-  await p.goto(URL_ + hash);
+  await p.goto(APP + hash);
   return p;
 }
 /** Counts rows of a table on the server (no app code involved). */
@@ -157,7 +160,7 @@ await flow('1. Laptop 1366×768, keyboard: sample order → kitchen on another d
   await p.getByTestId('new-order').click();
   await closeDialog(p);
   // Close as manager
-  await p.goto(URL_ + '#/close');
+  await p.goto(APP + '#/close');
   await p.getByTestId('role').selectOption('manager');
   check('expected cash ₹2,430.50', (await p.getByTestId('expected-cash').textContent()) === '₹2,430.50');
   await p.getByTestId('counted').fill('2430.50');
@@ -223,14 +226,14 @@ await flow('3. Connection loss: saves are refused plainly, a lost reply is not p
   await review(p);
   await p.getByRole('button', { name: 'Exact' }).click();
   let dropped = 0;
-  await p.route('**/api/rpc/checkoutCash', async (route) => {
+  await p.route('**/rpc/checkoutCash', async (route) => {
     if (dropped++ === 0) { await route.fetch(); await route.abort('connectionreset'); } else await route.continue();
   });
   await p.getByTestId('complete-cash').click();
   await until(async () => (await count(p, 'sales')) === 1);
   await p.locator('dialog[open] .err').first().waitFor();
   check('lost reply: the cashier is told it may not have saved', /NOT saved|reach the server/.test(await p.locator('dialog[open] .err').first().textContent()));
-  await p.unroute('**/api/rpc/checkoutCash');
+  await p.unroute('**/rpc/checkoutCash');
   await p.keyboard.press('Escape'); await closeDialog(p);
   await p.getByTestId('storage-retry').click();
   await p.getByText(/Last sale R1-000001/).waitFor({ timeout: 8000 });
@@ -263,7 +266,7 @@ await flow('4. Double click, two tabs racing, and reload between commit and conf
   await sleep(800);
   check('two devices completing the same order: still one sale for it', (await count(a, 'sales')) === 2 && (await count(a, 'tenders', { status: 'confirmed' })) === 2);
   await bctx.close();
-  await a.goto(URL_ + '#/register'); await a.reload();
+  await a.goto(APP + '#/register'); await a.reload();
   await a.evaluate(() => { localStorage.setItem('counter.testHooks', '1'); localStorage.setItem('counter.pauseAfterCommit', '1'); });
   await search(a, 'bmt'); await inBasket(a, 'Bombay Masala Toast');
   await review(a);
@@ -306,9 +309,9 @@ await flow('5. Amend a sent KOT, sold-out item, void with audit, refund a cash s
   await payCash(p, '500');
   await p.getByTestId('new-order').click(); await closeDialog(p);
   // Sold out
-  await p.goto(URL_ + '#/menu');
+  await p.goto(APP + '#/menu');
   await p.getByRole('button', { name: /Cold Coffee available, mark sold out/ }).click();
-  await p.goto(URL_ + '#/register');
+  await p.goto(APP + '#/register');
   await p.getByTestId('search').fill('cc');
   check('search shows Cold Coffee as Sold out (not missing)', await visible(p.getByTestId('tile-Cold Coffee').getByText('Sold out')));
   await p.getByTestId('search').press('Enter');
@@ -325,7 +328,7 @@ await flow('5. Amend a sent KOT, sold-out item, void with audit, refund a cash s
   const vt = await count(p, 'tickets', { kind: 'void' });
   check('void creates a VOID kitchen ticket', vt === 1, `void tickets ${vt}, voided orders ${await count(p, 'orders', { status: 'voided' })}`);
   // Refund the paid order
-  await p.goto(URL_ + '#/orders');
+  await p.goto(APP + '#/orders');
   await p.locator('tbody tr', { hasText: 'Paid' }).first().click();
   await p.getByTestId('refund').click();
   await approve(p, 'Wrong item (test)');
@@ -334,7 +337,7 @@ await flow('5. Amend a sent KOT, sold-out item, void with audit, refund a cash s
   await shot(p, '10-orders-refunded');
   await p.locator('tbody tr', { hasText: 'Voided' }).first().click();
   check('voided order shows its audit trail with the reason', await visible(p.getByTestId('order-detail').getByText('Customer left (test)')));
-  await p.goto(URL_ + '#/close');
+  await p.goto(APP + '#/close');
   check('close screen shows net sales ₹0.00 after the refund', await visible(p.getByTestId('net-sales').getByText('₹0.00', { exact: true })));
   await ctx.close();
 });
@@ -368,12 +371,12 @@ await flow('6. Simulated UPI: pending never counts, confirm once, late payment a
   await p.getByTestId('complete-cash').click();
   await p.getByTestId('sale-saved').waitFor();
   await p.getByTestId('new-order').click(); await closeDialog(p);
-  await p.goto(URL_ + '#/orders');
+  await p.goto(APP + '#/orders');
   await p.locator('tbody tr', { hasText: 'Paid' }).first().click();
   await p.getByTestId('sim-late-upi').click();
   await sleep(400);
   check('late UPI after cash fallback: no second sale', (await count(p, 'sales')) === 2);
-  await p.goto(URL_ + '#/close');
+  await p.goto(APP + '#/close');
   check('late UPI flagged as a possible double payment', await visible(p.getByTestId('issue-possible_duplicate_collection')));
   await shot(p, '12-close-duplicate-flag');
   await ctx.close();
@@ -384,7 +387,7 @@ await flow('7. Menu import rejects bad files without partial writes; exports are
   const ctx = await newCtx();
   const p = await open(ctx);
   await openShift(p);
-  await p.goto(URL_ + '#/menu');
+  await p.goto(APP + '#/menu');
   await p.getByTestId('tab-import').click();
   const up = (name, text) => p.getByTestId('csv-file').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
   await up('bad-header.csv', 'dish_name,cost\nTea,10\n');
@@ -401,22 +404,22 @@ await flow('7. Menu import rejects bad files without partial writes; exports are
   await sleep(300);
   check('valid file imports atomically (34 items)', (await count(p, 'menu')) === 34);
   // Formula-looking discount reason must be escaped in exports
-  await p.goto(URL_ + '#/register');
+  await p.goto(APP + '#/register');
   await search(p, 'chai'); await inBasket(p, 'Chai');
   await p.getByRole('button', { name: 'Discount' }).click();
   await approve(p, '=HYPERLINK("http://x") test');
   await payCash(p, '30');
   await p.getByTestId('new-order').click(); await closeDialog(p);
-  await p.goto(URL_ + '#/close');
+  await p.goto(APP + '#/close');
   const [d] = await Promise.all([p.waitForEvent('download'), p.getByTestId('export-tx').click()]);
   const tx = (await (await d.createReadStream()).toArray()).join('');
   check('formula-like text is escaped in the CSV', tx.includes(`'=HYPERLINK`) && !/,"?=HYPERLINK/.test(tx));
-  await p.goto(URL_ + '#/orders');
+  await p.goto(APP + '#/orders');
   await p.getByTestId('orders-search').fill('zzz');
   check('orders empty state', await visible(p.getByText('No orders match.')));
   await ctx.close();
   const blocked = await newCtx({ fresh: false });
-  await blocked.route('**/api/sync**', (r) => r.abort());
+  await blocked.route('**/api/o/*/sync**', (r) => r.abort());
   const bp = await open(blocked);
   await bp.getByText("Can't reach the Counter server").waitFor({ timeout: 15000 });
   check('no server connection shows a clear message instead of a broken register', true);
@@ -438,7 +441,8 @@ async function axe(page, label) {
 }
 const axeLog = [];
 /** Lets open/close animations finish so measurements and contrast checks see the settled state. */
-const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+// Waits for transitions to end; endless ones (the pulsing "live" dot) never finish, so they are left out.
+const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
 const inView = async (p, testid) => { const b = await p.getByTestId(testid).boundingBox(); const vp = p.viewportSize(); return !!b && b.y >= 0 && b.y + b.height <= vp.height && b.x >= 0 && b.x + b.width <= vp.width; };
 const pageScrolls = (p) => p.evaluate(() => document.scrollingElement.scrollHeight > innerHeight + 1 || document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 1);
 const columns = (p) => p.evaluate(() => { const ts = [...document.querySelectorAll('#menu-grid .tile')]; const top = ts[0]?.getBoundingClientRect().top; return ts.filter((t) => Math.abs(t.getBoundingClientRect().top - top) < 2).length; });
@@ -511,9 +515,9 @@ await flow('8. Redesigned register: layout, targets, focus, held order, print tr
   // Other screens
   const k = await open(ctx, '#/kitchen'); await k.getByTestId('kitchen').waitFor();
   const kv = await axe(k, 'kitchen'); check('kitchen screen: axe finds no violations', kv.length === 0, kv.join(' ; '));
-  await k.goto(URL_ + '#/orders'); await k.locator('tbody tr').first().click(); await k.getByTestId('order-detail').waitFor();
+  await k.goto(APP + '#/orders'); await k.locator('tbody tr').first().click(); await k.getByTestId('order-detail').waitFor();
   const ov = await axe(k, 'orders'); check('orders screen: axe finds no violations', ov.length === 0, ov.join(' ; '));
-  await k.goto(URL_ + '#/close'); await k.getByTestId('counted').fill('2430.50');
+  await k.goto(APP + '#/close'); await k.getByTestId('counted').fill('2430.50');
   const cv = await axe(k, 'close shift'); check('close shift screen: axe finds no violations', cv.length === 0, cv.join(' ; '));
   await ctx.close();
 
@@ -571,6 +575,53 @@ await flow('8. Redesigned register: layout, targets, focus, held order, print tr
   check('200% zoom: the page scrolls normally, nothing is cut off sideways, and View order stays reachable', (await zq.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth)) && (await last.isVisible()) && (await inView(zq, 'view-order')));
   await z2.close();
   writeFileSync(`${EV}axe.json`, JSON.stringify(axeLog, null, 2));
+});
+
+await flow('9. Restaurant directory and owner panel: every restaurant listed, sections, filters in the URL, phones, accessibility', async () => {
+  const ctx = await newCtx({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  await p.goto(URL_);
+  await p.getByRole('heading', { level: 1 }).waitFor();
+  const cards = p.locator('.outlet-card');
+  check('home lists the five demo restaurants', (await cards.count()) === 5, `${await cards.count()} cards`);
+  const hrefs = await p.locator('.outlet-card .oc-actions a.btn.primary').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  check('each restaurant links to its own register', hrefs.length === 5 && hrefs.every((h) => /^\/r\/[a-z-]+#\/register$/.test(h ?? '')), hrefs.join(', '));
+  const hv = await axe(p, 'home'); check('home: axe finds no violations', hv.length === 0, hv.join(' ; '));
+  const missing = await p.goto(`${URL_}r/no-such-restaurant`);
+  check('an unknown restaurant address answers 404', missing?.status() === 404, String(missing?.status()));
+
+  await p.goto(`${URL_}admin`);
+  await p.getByRole('heading', { level: 1, name: 'Overview' }).waitFor();
+  const ov = await axe(p, 'admin overview'); check('owner panel overview: axe finds no violations', ov.length === 0, ov.join(' ; '));
+  await p.getByRole('link', { name: 'Daily report' }).click();
+  await p.getByRole('heading', { level: 1, name: 'Daily report' }).waitFor();
+  await p.getByRole('button', { name: '7 days' }).click();
+  await until(async () => new URL(p.url()).searchParams.get('range') === '7d');
+  check('choosing a period puts it in the address, so the view can be shared', new URL(p.url()).searchParams.get('range') === '7d');
+  await p.getByRole('combobox', { name: 'Restaurant' }).selectOption('udupi-tiffin');
+  await until(async () => new URL(p.url()).searchParams.get('outlet') === 'udupi-tiffin');
+  await p.getByText('Udupi Tiffin Room · Last 7 days').waitFor();
+  check('choosing a restaurant narrows the panel to it', true);
+  for (const section of ['restaurants', 'daily', 'live', 'items', 'cash']) {
+    await p.goto(`${URL_}admin?range=7d#${section}`);
+    await p.locator('.adm-main .acard').first().waitFor();
+    const v = await axe(p, `admin ${section}`); check(`owner panel ${section}: axe finds no violations`, v.length === 0, v.join(' ; '));
+  }
+  await ctx.close();
+
+  const phone = await newCtx({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const q = await phone.newPage();
+  for (const path of ['', 'admin', 'admin?range=7d#daily', 'admin?range=7d#cash']) {
+    await q.goto(URL_ + path);
+    await q.locator('h1').first().waitFor();
+    const wide = await q.evaluate(() => document.scrollingElement.scrollWidth - innerWidth);
+    check(`phone 360 px: /${path} never scrolls sideways`, wide <= 0, `${wide}px too wide`);
+  }
+  await q.goto(`${URL_}admin`);
+  await q.getByRole('combobox', { name: 'Section' }).selectOption('cash');
+  await q.getByRole('heading', { level: 1, name: 'Cash & exceptions' }).waitFor();
+  check('phone: sections are chosen from a list, not a sideways menu', true);
+  await phone.close();
 });
 
 await browser.close();

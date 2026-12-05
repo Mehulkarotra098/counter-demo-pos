@@ -3,6 +3,7 @@ import type { Role } from '../domain/types';
 import type { SyncPayload } from '../server/sync';
 import { statusStore } from '../ui/store';
 import { applySync, noteActivity, syncNow, syncPosition } from './mirror';
+import { apiBase } from './outlet';
 
 /**
  * What the screens import as `R`. Same function names and signatures as the engine (src/db/repo.ts):
@@ -34,7 +35,7 @@ export async function rpc<T>(op: string, args: unknown[], role?: Role): Promise<
   const { rev, epoch } = syncPosition();
   let res: Response;
   try {
-    res = await fetch(`/api/rpc/${op}`, {
+    res = await fetch(`${apiBase()}/rpc/${op}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ args, role: role ?? 'cashier', since: rev, epoch }),

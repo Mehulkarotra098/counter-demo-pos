@@ -10,6 +10,7 @@ const App = dynamic(() => import('./App').then((m) => m.App), {
   loading: () => <div className="page" aria-busy="true" />,
 });
 
-export function ClientApp() {
-  return <App />;
+/** The register for one restaurant (`outlet` is its slug from the URL). */
+export function ClientApp({ outlet }: { outlet: string }) {
+  return <App outlet={outlet} />;
 }

@@ -30,6 +30,8 @@ const P: Record<string, React.ReactNode> = {
   held: <><rect x="5.5" y="4.5" width="13" height="16" rx="2" /><path d="M9 4.5V3.5h6v1M9 10h6M9 14h4" /></>,
   receipt: <><path d="M6.5 3.5h11v17l-2.2-1.5-2.1 1.5-2.2-1.5-2.2 1.5-2.3-1.5z" /><path d="M9.5 8.5h5M9.5 12h5" /></>,
   arrowRight: <path d="M5 12h14m-5-5 5 5-5 5" />,
+  refresh: <><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" /><path d="M19.5 4.5v4h-4" /></>,
+  chart: <><path d="M4 20h16" /><path d="M7.5 16v-5M12 16V7M16.5 16v-8" /></>,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8v.01" /></>,
 };
 export type IconName = keyof typeof P;

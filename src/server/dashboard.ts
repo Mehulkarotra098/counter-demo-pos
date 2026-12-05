@@ -212,3 +212,25 @@ export async function dashboard(rangeKey: RangeKey, outletSlug: string | null, n
   };
 }
 export type Dashboard = Awaited<ReturnType<typeof dashboard>>;
+
+/** The restaurant cards on the home page: who is open, today so far, and whether demo history exists. */
+export async function outletsSummary(now = Date.now()) {
+  await ensureSchema();
+  const today = businessDate(new Date(now));
+  const rows = await q(across(SHOWCASE, (s) => `select
+      (select count(*)::int from ${s}.sales where business_date = $1) as orders,
+      (select coalesce(sum((doc->'totals'->>'total')::bigint), 0) from ${s}.sales where business_date = $1) as sales,
+      (select count(*)::int from ${s}.tickets where status in ('new', 'preparing')) as queue,
+      (select count(*)::int from ${s}.shifts where status = 'open') as open_shifts,
+      (select max(created_at) from ${s}.sales) as last_sale,
+      (select doc->>'value' from ${s}.meta where key = 'demoBuiltAt') as built_at`), [today]);
+  return SHOWCASE.map((o) => {
+    const r = rows.find((x) => x.slug === o.slug);
+    return {
+      slug: o.slug, name: o.name, area: o.area, city: o.city, cuisine: o.cuisine, tagline: o.tagline, accent: o.accent,
+      open: num(r?.open_shifts) > 0, todayOrders: num(r?.orders), todaySales: num(r?.sales), queue: num(r?.queue),
+      lastSaleAt: (r?.last_sale as string) ?? null, builtAt: (r?.built_at as string) ?? null,
+    };
+  });
+}
+export type OutletSummary = Awaited<ReturnType<typeof outletsSummary>>[number];
