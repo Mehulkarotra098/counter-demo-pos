@@ -3,7 +3,7 @@
 | | Baseline | Final |
 |---|---|---|
 | Run at (UTC) | 2026-12-05T07:49:50.496Z | 2026-12-05T08:05:58.931Z |
-| Code | `7c52243` (UI redesign, before the audit fixes) | audit commit on top of `7c52243` (`git log -1`) |
+| Code | `7c52243` (UI redesign, before the audit fixes) | `c1ba597` |
 | Browser / Node | Chromium (Playwright 1.63.0) / v22.23.4 | Chromium (Playwright 1.63.0) / v22.23.4 |
 | Build | production (`vite build` + `vite preview`) | production (`vite build` + `vite preview`) |
 | Matrix result | 56 PASS, 20 FAIL, 4 N/A, 1 BLOCKED, 1 NOT RUN | 75 PASS, 4 N/A, 1 FAIL, 1 BLOCKED, 1 NOT RUN |
