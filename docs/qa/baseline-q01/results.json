@@ -1,0 +1,53 @@
+{
+  "label": "baseline-q01",
+  "ranAt": "2026-12-05T08:02:37.500Z",
+  "commit": "7c52243+uncommitted changes",
+  "browser": "Chromium (Playwright 1.63.0)",
+  "node": "v22.23.4",
+  "summary": {
+    "PASS": 5
+  },
+  "metrics": {},
+  "results": [
+    {
+      "id": "Q01.1",
+      "q": "Q01",
+      "name": "clean profile loads the entry point at #/register with the Open shift form",
+      "status": "PASS",
+      "detail": "",
+      "ms": 278
+    },
+    {
+      "id": "Q01.2",
+      "q": "Q01",
+      "name": "every rail entry opens its screen and marks itself current",
+      "status": "PASS",
+      "detail": "",
+      "ms": 428
+    },
+    {
+      "id": "Q01.3",
+      "q": "Q01",
+      "name": "deep links: an order, an unknown order, an unknown route, browser back and forward",
+      "status": "PASS",
+      "detail": "order true, unknown order true, unknown route true, back true, forward true",
+      "ms": 122
+    },
+    {
+      "id": "Q01.4",
+      "q": "Q01",
+      "name": "every dialog opens and closes with Escape (shortcuts, drawer, discount, void, payment, reset)",
+      "status": "PASS",
+      "detail": "shortcuts, drawer, discount, void, payment, reset",
+      "ms": 531
+    },
+    {
+      "id": "Q01.5",
+      "q": "Q01",
+      "name": "no unexpected console errors or failed asset requests during the session",
+      "status": "PASS",
+      "detail": "none",
+      "ms": 0
+    }
+  ]
+}

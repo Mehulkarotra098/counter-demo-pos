@@ -32,6 +32,7 @@ export function KitchenScreen() {
         <div className="seg" role="group" aria-label="Station">
           {(['all', 'food', 'drinks'] as const).map((s) => <button type="button" key={s} aria-pressed={station === s} onClick={() => pick(s)}>{s === 'all' ? 'Both stations' : s === 'food' ? 'Food' : 'Drinks'}</button>)}
         </div>
+        <span className="pill" data-testid="kitchen-scope" title="Tickets arrive from registers open in this same browser profile. A second tablet needs the pilot's local connection, which is not built yet.">Same browser only: tickets from registers on this device</span>
         <div className="legend"><span className="pill ok">Under 8 min</span><span className="pill warn">8 to 12 min</span><span className="pill bad">Over 12 min</span></div>
       </div>
       <div className={`kcols ${cols.length === 1 ? 'one' : ''}`}>

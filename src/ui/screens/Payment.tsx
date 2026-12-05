@@ -7,11 +7,11 @@ import { newId } from '../../domain/ids';
 import { formatINR, formatPrice, parseRupees } from '../../domain/money';
 import { liveLines } from '../../domain/order';
 import { DEMO_TAX, orderTotals } from '../../domain/tax';
-import type { Order, PrintRequest, Sale } from '../../domain/types';
+import type { Order, PrintRequest, Sale, StatusCheckResult } from '../../domain/types';
 import { Icon } from '../components/icons';
 import { printReceipt, Receipt, useReceipt } from '../components/Receipt';
 import { Dialog, Money } from '../components/ui';
-import { announce, errorText, testHooks, toast, useActor } from '../store';
+import { announce, errorText, testHooks, toast, useActor, useStatus } from '../store';
 
 /** Tendered-amount shortcuts from the bill: the exact amount, then the next round notes above it. */
 export function quickAmounts(total: number) {
@@ -24,6 +24,7 @@ export function quickAmounts(total: number) {
 export function PaymentDialog({ order, onClose, onNewOrder }: { order: Order; onClose: () => void; onNewOrder: () => void }) {
   const actor = useActor();
   const ctx = { actor };
+  const status = useStatus();
   const totals = useMemo(() => orderTotals(liveLines(order), DEMO_TAX, order.discount), [order]);
   const pending = useLiveQuery(() => getDb().tenders.where('orderId').equals(order.id).filter((t) => t.status === 'pending').first(), [order.id]);
   const [method, setMethod] = useState<'cash' | 'upi'>(order.status === 'awaiting_payment' ? 'upi' : 'cash');
@@ -107,13 +108,21 @@ export function PaymentDialog({ order, onClose, onNewOrder }: { order: Order; on
                 <b className="num" data-testid="change-due">{change === null ? '—' : formatINR(Math.abs(change))}</b>
               </div>
               {err && <p className="err" role="alert">{err}</p>}
-              <button type="submit" className="btn primary big wide" disabled={busy || change === null || change < 0} data-testid="complete-cash">
+              {status.storageError && <p className="err" role="alert">This device is not saving right now, so the sale can't be recorded. Close this and choose Check storage.</p>}
+              <button type="submit" className="btn primary big wide" disabled={busy || change === null || change < 0 || !!status.storageError} data-testid="complete-cash">
                 {busy ? 'Saving sale…' : <>Confirm cash · <span className="num">{formatINR(totals.total)}</span></>}
               </button>
             </form>
           ) : (
             <UpiPanel order={order} total={totals.total} pendingId={pending?.id} busy={busy} err={err} setErr={setErr}
               onConfirm={(tenderId, recId) => complete(() => R.confirmUpi(ctx, { tenderId, merchantRecordId: recId, opId: opRef.current }))}
+              onCheck={async (tenderId) => {
+                const r = await R.checkPaymentStatus(ctx, { tenderId, online: navigator.onLine, opId: newId('op') });
+                if (r.result === 'confirmed' && r.sale) { setSale(r.sale); announce(`Payment confirmed. Sale saved, receipt ${r.sale.receiptNo}.`); }
+                else announce(r.message);
+                return r;
+              }}
+              onHold={() => { R.holdOrder(ctx, order.id).then(() => { toast('Order set aside with its UPI payment pending. Find it under Held.'); onClose(); }).catch((e) => setErr(errorText(e))); }}
               onSwitchToCash={() => setMethod('cash')} />
           )}
         </div>
@@ -122,57 +131,94 @@ export function PaymentDialog({ order, onClose, onNewOrder }: { order: Order; on
   );
 }
 
-function UpiPanel({ order, total, pendingId, busy, err, setErr, onConfirm, onSwitchToCash }: {
+const CHECK_TEXT: Record<StatusCheckResult, string> = {
+  pending: 'provider says pending',
+  unreachable: "can't reach the payment provider (no connection)",
+  no_answer: 'no answer from the provider',
+  amount_mismatch: 'provider reports a different amount, not confirmed',
+  confirmed: 'confirmed',
+  failed: 'failed',
+  expired: 'expired',
+};
+
+function UpiPanel({ order, total, pendingId, busy, err, setErr, onConfirm, onCheck, onSwitchToCash, onHold }: {
   order: Order; total: number; pendingId: string | undefined; busy: boolean; err: string; setErr: (s: string) => void;
-  onConfirm: (tenderId: string, recordId: string) => Promise<void>; onSwitchToCash: () => void;
+  onConfirm: (tenderId: string, recordId: string) => Promise<void>; onCheck: (tenderId: string) => Promise<R.StatusCheck | null>;
+  onSwitchToCash: () => void; onHold: () => void;
 }) {
   const actor = useActor();
   const ctx = { actor };
   const tender = useLiveQuery(() => (pendingId ? getDb().tenders.get(pendingId) : undefined), [pendingId]);
-  const records = useLiveQuery(() => getDb().merchant.filter((r) => !r.matchedTenderId).reverse().sortBy('receivedAt'), []) ?? [];
+  const lastClosed = useLiveQuery(() => getDb().tenders.where('orderId').equals(order.id).filter((t) => t.method === 'upi_sim' && (t.status === 'failed' || t.status === 'expired' || t.status === 'cancelled')).reverse().sortBy('createdAt').then((x) => x[0]), [order.id]);
+  const records = useLiveQuery(() => getDb().merchant.filter((r) => !r.matchedTenderId && (r.kind ?? 'success') === 'success').reverse().sortBy('receivedAt'), []) ?? [];
   const startOp = useRef(newId('op'));
+  const [checking, setChecking] = useState(false);
+  const [msg, setMsg] = useState('');
   const run = async (fn: () => Promise<unknown>) => { setErr(''); try { await fn(); } catch (e) { setErr(errorText(e)); } };
+  const sim = (event: R.ProviderSimEvent) => run(() => R.simulateProviderEvent(ctx, { tenderId: tender!.id, event }));
   if (!tender) {
     return (
       <div className="upi-state">
-        <p>Show the outlet's UPI QR and collect <b className="num">{formatINR(total)}</b>. The sale is saved only after staff check the payment in the merchant app.</p>
+        {lastClosed && lastClosed.status !== 'cancelled' && (
+          <div className="banner bad" role="status" data-testid="upi-last-outcome"><Icon name="alert" size={18} />
+            <span>Last attempt {lastClosed.providerRef ?? ''} {lastClosed.status === 'failed' ? 'failed' : 'expired'}{lastClosed.lastCheckAt ? ` (${formatTime(lastClosed.lastCheckAt)})` : ''}. Nothing was collected. Start a new attempt or take cash.</span></div>
+        )}
+        <p>Show the order's QR and collect <b className="num">{formatINR(total)}</b>. The sale is saved only when the payment provider confirms it, or a staff member matches it in the merchant app.</p>
         {err && <p className="err" role="alert">{err}</p>}
-        <button type="button" className="btn primary big wide" disabled={busy} onClick={() => run(() => R.startUpi(ctx, { orderId: order.id, opId: startOp.current }))} data-testid="start-upi">
-          Start simulated UPI · <span className="num">{formatINR(total)}</span>
+        <button type="button" className="btn primary big wide" disabled={busy} onClick={() => run(async () => { await R.startUpi(ctx, { orderId: order.id, opId: startOp.current }); startOp.current = newId('op'); setMsg(''); })} data-testid="start-upi">
+          {lastClosed ? 'Start a new UPI attempt' : 'Start simulated UPI'} · <span className="num">{formatINR(total)}</span>
         </button>
-        <p className="hint">Simulation only: no money moves. Nothing counts as paid until a staff member confirms it.</p>
+        <p className="hint">Simulation only: no money moves and no real provider is contacted.</p>
       </div>
     );
   }
   const matching = records.filter((r) => r.amount === tender.amount);
+  const last = tender.lastCheckResult;
   return (
     <div className="upi-state">
-      <div className="banner warn" role="status" data-testid="upi-pending"><Icon name="alert" size={18} /><span>Payment pending · simulated UPI · <span className="num">{formatINR(tender.amount)}</span> · started {formatTime(tender.createdAt)}</span></div>
+      <div className="banner warn" role="status" data-testid="upi-pending"><Icon name="alert" size={18} />
+        <span>Payment pending · simulated UPI · <span className="num">{formatINR(tender.amount)}</span> · ref {tender.providerRef ?? tender.id.slice(-8)} · started {formatTime(tender.createdAt)}</span></div>
+      <p className="hint" style={{ color: 'var(--ink)', fontWeight: 600 }}>Payment is still pending. Check status before collecting again. A customer's screenshot or success screen is not proof.</p>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div className="qr" aria-label="Placeholder for the outlet's QR code">Simulated QR<br />not a real payment code</div>
-        <p className="hint">A customer's screenshot or a “payment done” message is not proof. Check the merchant app, then confirm the matching entry.</p>
+        <div className="qr" aria-label={`Placeholder for the dynamic QR of ${tender.providerRef ?? 'this order'}`}>Simulated QR<br />{tender.providerRef}<br />{formatINR(tender.amount)}</div>
+        <div className="stack" style={{ gap: 8, flex: 1 }}>
+          <button type="button" className="btn primary big wide" disabled={checking || busy} data-testid="check-status"
+            onClick={async () => { setChecking(true); setErr(''); try { const r = await onCheck(tender.id); if (r) setMsg(r.message); } catch (e) { setErr(errorText(e)); } finally { setChecking(false); } }}>
+            {checking ? 'Checking…' : 'Check payment status'}
+          </button>
+          <p className="hint" aria-live="polite" data-testid="upi-last-check">
+            {tender.lastCheckAt ? `Last checked ${formatTime(tender.lastCheckAt)}: ${CHECK_TEXT[last ?? 'pending']}.` : 'Not checked yet.'}{tender.checks ? ` ${tender.checks} ${tender.checks === 1 ? 'check' : 'checks'} so far.` : ''}
+          </p>
+          {msg && <p className="hint" style={{ color: 'var(--ink)' }}>{msg}</p>}
+        </div>
       </div>
-      <div className="card merchant" style={{ padding: '8px 12px' }}>
-        <h3 className="sec-title" style={{ margin: '4px 0' }}>Merchant app (simulated): unmatched payments</h3>
+      {err && <p className="err" role="alert">{err}</p>}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" className="btn" onClick={onHold} data-testid="upi-hold"><Icon name="hold" size={18} />Serve next customer</button>
+        <button type="button" className="btn" onClick={() => run(async () => { await R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Switched to cash at the counter', switchingToCash: true }); onSwitchToCash(); })} data-testid="upi-to-cash">Take cash instead</button>
+        <button type="button" className="btn" onClick={() => run(() => R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Customer did not pay', switchingToCash: false }))}>Cancel attempt</button>
+      </div>
+      <details className="card merchant" style={{ padding: '8px 12px' }} open={records.length > 0}>
+        <summary className="sec-title" style={{ margin: '4px 0', cursor: 'pointer' }}>Staff check in the merchant app (simulated)</summary>
+        <p className="hint" style={{ padding: '4px 0' }}>For outlets without a provider connection: match the entry for exactly {formatINR(tender.amount)}. This is recorded as staff-verified.</p>
         {records.length === 0 && <p className="hint" style={{ padding: '6px 0' }}>Nothing received yet. The order stays at Payment pending.</p>}
         {records.map((r) => (
           <div key={r.id} className="row">
             <span><b className="num">{formatINR(r.amount)}</b> · ref {r.ref} · {formatTime(r.receivedAt)}{r.amount !== tender.amount && <span className="pill bad" style={{ marginLeft: 6 }}>Amount differs</span>}</span>
-            <button type="button" className="btn primary" disabled={busy || r.amount !== tender.amount} onClick={() => onConfirm(tender.id, r.id)} data-testid="confirm-upi">Confirm received</button>
+            <button type="button" className="btn" disabled={busy || r.amount !== tender.amount} onClick={() => onConfirm(tender.id, r.id)} data-testid="confirm-upi">Confirm received</button>
           </div>
         ))}
         {matching.length === 0 && records.length > 0 && <p className="hint" style={{ padding: '6px 0' }}>No entry matches {formatINR(tender.amount)} yet.</p>}
-      </div>
-      {err && <p className="err" role="alert">{err}</p>}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" className="btn" onClick={() => run(() => R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Customer did not pay', switchingToCash: false }))}>Cancel UPI attempt</button>
-        <button type="button" className="btn" onClick={() => run(async () => { await R.closeUpiAttempt(ctx, { tenderId: tender.id, reason: 'Switched to cash at the counter', switchingToCash: true }); onSwitchToCash(); })} data-testid="upi-to-cash">Take cash instead</button>
-      </div>
+      </details>
       <div className="sim">
-        <h3>Simulator, demo only: what happens in the customer's UPI app</h3>
+        <h3>Simulator, demo only: what the customer's app and the provider do</h3>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount }))} data-testid="sim-pay">Customer pays <span className="num">{formatINR(tender.amount)}</span></button>
-          <button type="button" className="btn" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount - 50 }))}>Pays ₹0.50 less</button>
+          <button type="button" className="btn sm" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount }))} data-testid="sim-pay">Customer pays <span className="num">{formatINR(tender.amount)}</span></button>
+          <button type="button" className="btn sm" onClick={() => run(() => R.simulateMerchantPayment(ctx, { tenderId: tender.id, amount: tender.amount - 50 }))} data-testid="sim-short">Pays ₹0.50 less</button>
+          <button type="button" className="btn sm" onClick={() => void sim('failure')} data-testid="sim-fail">Payment fails</button>
+          <button type="button" className="btn sm" onClick={() => void sim('expired')} data-testid="sim-expire">QR expires</button>
+          <button type="button" className="btn sm" onClick={() => void sim('no_answer')} data-testid="sim-timeout">Provider doesn't answer</button>
+          <button type="button" className="btn sm" onClick={() => void sim('duplicate_success')} data-testid="sim-dup">Success sent twice</button>
         </div>
       </div>
     </div>

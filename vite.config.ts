@@ -19,19 +19,20 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Counter Demo',
         short_name: 'Counter',
         description: 'Café and quick-service POS demo with synthetic data.',
-        theme_color: '#221520',
-        background_color: '#f7f2e8',
+        theme_color: '#151F33',
+        background_color: '#F7F6F2',
         display: 'standalone',
         start_url: './',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

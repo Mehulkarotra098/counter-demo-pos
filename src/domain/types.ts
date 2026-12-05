@@ -176,7 +176,12 @@ export interface Sale {
 }
 
 export type TenderMethod = 'cash' | 'upi_sim';
-export type TenderStatus = 'pending' | 'confirmed' | 'cancelled' | 'superseded';
+/** pending → confirmed | cancelled (staff) | superseded (switched to cash) | failed | expired (provider status). */
+export type TenderStatus = 'pending' | 'confirmed' | 'cancelled' | 'superseded' | 'failed' | 'expired';
+/** Who established that the money arrived: the (simulated) provider's status check, or staff checking the merchant app. */
+export type TenderVerification = 'provider_status' | 'staff_merchant_app';
+/** What the last status check said, kept so the screen can show it with its time. */
+export type StatusCheckResult = 'pending' | 'confirmed' | 'failed' | 'expired' | 'no_answer' | 'unreachable' | 'amount_mismatch';
 
 export interface Tender {
   id: string;
@@ -192,6 +197,13 @@ export interface Tender {
   saleId?: string;
   /** Simulated merchant-record reference this tender was checked against (UPI only). */
   merchantRef?: string;
+  /** Order-linked reference shown on the (simulated) dynamic QR, e.g. SIMQR-000007. UPI only. */
+  providerRef?: string;
+  verifiedBy?: TenderVerification;
+  lastCheckAt?: string;
+  lastCheckResult?: StatusCheckResult;
+  /** Number of status checks made for this attempt. */
+  checks?: number;
   createdAt: string;
   createdBy: string;
   confirmedAt?: string;
@@ -209,6 +221,8 @@ export interface MerchantRecord {
   /** Pending attempt the customer was paying for, when known. */
   forTenderId?: string;
   matchedTenderId?: string;
+  /** Provider-side outcome. Missing means success (records written before this field existed). */
+  kind?: 'success' | 'failure' | 'expired';
 }
 
 export interface Refund {
@@ -268,7 +282,7 @@ export interface ShiftCloseSnapshot extends ShiftSummary {
   opId: string;
 }
 
-export type IssueKind = 'upi_superseded' | 'possible_duplicate_collection' | 'unmatched_merchant_record';
+export type IssueKind = 'upi_superseded' | 'possible_duplicate_collection' | 'unmatched_merchant_record' | 'amount_mismatch' | 'late_payment';
 
 export interface Issue {
   id: string;

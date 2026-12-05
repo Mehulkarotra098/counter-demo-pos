@@ -1,3 +1,5 @@
+> **Latest run (audit, 5 Dec 2026):** `npm run verify` passes with 46/46 unit tests, 21/21 contrast pairs and 82/82 browser checks; the Q01–Q15 audit matrix is in [`qa-report.md`](qa-report.md). The sections below are from the earlier build and are kept for history.
+
 # Verification results
 
 Run on 5 December 2026 in a Linux cloud workspace (2 CPU cores) with Node 22.23.4 and headless Chromium from Playwright 1.63.0. All of the browser checks run against the production build served by `vite preview`, not the dev server.

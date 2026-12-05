@@ -42,14 +42,31 @@ export function Receipt({ sale, tenders, refund, width, copy = 1 }: { sale: Sale
         <div key={t.id}>
           {t.method === 'cash'
             ? <>{r('Cash received', formatINR(t.tendered ?? t.amount))}{r('Change', formatINR(t.change ?? 0))}</>
-            : r('UPI (simulated, staff-confirmed)', formatINR(t.amount))}
-          {t.merchantRef && <div>&nbsp;&nbsp;Ref {t.merchantRef}</div>}
+            : r(`UPI (simulated, ${t.verifiedBy === 'provider_status' ? 'provider-verified' : 'staff-verified'})`, formatINR(t.amount))}
+          {t.providerRef && <div>&nbsp;&nbsp;Order ref {t.providerRef}</div>}
+          {t.merchantRef && <div>&nbsp;&nbsp;Payment ref {t.merchantRef}</div>}
         </div>
       ))}
       {refund && <><div className="hr" />{r('REFUNDED (cash)', `-${formatINR(refund.amount)}`, true)}<div>Reason: {refund.reason}</div></>}
       <div className="hr" />
       <div className="c">No GSTIN, FSSAI or invoice number is shown because this is not a real bill.</div>
+      <div className="hr" />
+      <div className="rcpt-foot"><ReceiptMark /><span>Billed with Counter (demo)</span></div>
     </div>
+  );
+}
+
+/**
+ * One-bit product mark for thermal paper: pure black and white, no greys, so it prints the same at 58 and 80 mm.
+ * The merchant's own identity stays in text at the top of the receipt; this only credits the software.
+ */
+function ReceiptMark() {
+  return (
+    <svg className="rcpt-mark" data-testid="receipt-mark" width="16" height="16" viewBox="0 0 32 32" role="img" aria-label="Counter">
+      <rect width="32" height="32" rx="6" fill="#000" />
+      <path d="M10 7.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z" fill="#fff" />
+      <path d="M13 12.5h6M13 16h6M13 19.5h3.5" stroke="#000" strokeWidth="2" strokeLinecap="square" />
+    </svg>
   );
 }
 

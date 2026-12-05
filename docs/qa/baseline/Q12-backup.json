@@ -1,0 +1,1174 @@
+{
+ "format": "counter-demo-backup",
+ "version": 1,
+ "exportedAt": "2026-12-05T07:48:57.278Z",
+ "demo": true,
+ "data": {
+  "menu": [
+   {
+    "name": "Chai",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 3000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "chai-less-sugar",
+      "name": "Less sugar",
+      "price": 0
+     },
+     {
+      "id": "chai-no-sugar",
+      "name": "No sugar",
+      "price": 0
+     },
+     {
+      "id": "chai-extra-strong",
+      "name": "Extra strong",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "tea",
+     "ct",
+     "cutting"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_001",
+    "sort": 0
+   },
+   {
+    "name": "Masala Chai",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 4000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "masala-chai-less-sugar",
+      "name": "Less sugar",
+      "price": 0
+     },
+     {
+      "id": "masala-chai-no-sugar",
+      "name": "No sugar",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "masala tea"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_002",
+    "sort": 1
+   },
+   {
+    "name": "Ginger Lemon Tea",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 5000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "ginger-lemon-tea-honey",
+      "name": "Honey",
+      "price": 2000
+     }
+    ],
+    "aliases": [
+     "glt",
+     "adrak"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_003",
+    "sort": 2
+   },
+   {
+    "name": "Filter Coffee",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 6000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "filter-coffee-less-sugar",
+      "name": "Less sugar",
+      "price": 0
+     },
+     {
+      "id": "filter-coffee-no-sugar",
+      "name": "No sugar",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "fc",
+     "kaapi"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_004",
+    "sort": 3
+   },
+   {
+    "name": "Cappuccino",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 14000,
+    "variants": [
+     {
+      "id": "cappuccino-regular",
+      "name": "Regular",
+      "price": 14000
+     },
+     {
+      "id": "cappuccino-large",
+      "name": "Large",
+      "price": 17000
+     }
+    ],
+    "modifiers": [
+     {
+      "id": "cappuccino-extra-shot",
+      "name": "Extra shot",
+      "price": 4000
+     },
+     {
+      "id": "cappuccino-oat-milk",
+      "name": "Oat milk",
+      "price": 5000
+     }
+    ],
+    "aliases": [
+     "capp",
+     "capu"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_005",
+    "sort": 4
+   },
+   {
+    "name": "Café Latte",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 15000,
+    "variants": [
+     {
+      "id": "cafe-latte-regular",
+      "name": "Regular",
+      "price": 15000
+     },
+     {
+      "id": "cafe-latte-large",
+      "name": "Large",
+      "price": 18000
+     }
+    ],
+    "modifiers": [
+     {
+      "id": "cafe-latte-extra-shot",
+      "name": "Extra shot",
+      "price": 4000
+     },
+     {
+      "id": "cafe-latte-oat-milk",
+      "name": "Oat milk",
+      "price": 5000
+     },
+     {
+      "id": "cafe-latte-hazelnut",
+      "name": "Hazelnut",
+      "price": 3000
+     }
+    ],
+    "aliases": [
+     "latte"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_006",
+    "sort": 5
+   },
+   {
+    "name": "Americano",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 13000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "americano-extra-shot",
+      "name": "Extra shot",
+      "price": 4000
+     },
+     {
+      "id": "americano-cold",
+      "name": "Cold",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "amer"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_007",
+    "sort": 6
+   },
+   {
+    "name": "Hot Chocolate",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 17000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "hot-chocolate-marshmallows",
+      "name": "Marshmallows",
+      "price": 3000
+     }
+    ],
+    "aliases": [
+     "hc",
+     "choco"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_008",
+    "sort": 7
+   },
+   {
+    "name": "Cold Coffee",
+    "category": "Cold Drinks",
+    "station": "drinks",
+    "price": 16000,
+    "variants": [
+     {
+      "id": "cold-coffee-regular",
+      "name": "Regular",
+      "price": 16000
+     },
+     {
+      "id": "cold-coffee-large",
+      "name": "Large",
+      "price": 20000
+     }
+    ],
+    "modifiers": [
+     {
+      "id": "cold-coffee-less-ice",
+      "name": "Less ice",
+      "price": 0
+     },
+     {
+      "id": "cold-coffee-no-ice",
+      "name": "No ice",
+      "price": 0
+     },
+     {
+      "id": "cold-coffee-extra-shot",
+      "name": "Extra shot",
+      "price": 4000
+     },
+     {
+      "id": "cold-coffee-oat-milk",
+      "name": "Oat milk",
+      "price": 5000
+     },
+     {
+      "id": "cold-coffee-ice-cream",
+      "name": "Ice cream",
+      "price": 5000
+     }
+    ],
+    "aliases": [
+     "cc",
+     "cold cof"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_009",
+    "sort": 8
+   },
+   {
+    "name": "Iced Lemon Tea",
+    "category": "Cold Drinks",
+    "station": "drinks",
+    "price": 12000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "iced-lemon-tea-less-ice",
+      "name": "Less ice",
+      "price": 0
+     },
+     {
+      "id": "iced-lemon-tea-no-sugar",
+      "name": "No sugar",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "ilt",
+     "iced tea"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_010",
+    "sort": 9
+   },
+   {
+    "name": "Fresh Lime Soda",
+    "category": "Cold Drinks",
+    "station": "drinks",
+    "price": 9000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "fresh-lime-soda-sweet",
+      "name": "Sweet",
+      "price": 0
+     },
+     {
+      "id": "fresh-lime-soda-salted",
+      "name": "Salted",
+      "price": 0
+     },
+     {
+      "id": "fresh-lime-soda-mixed",
+      "name": "Mixed",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "fls",
+     "nimbu soda",
+     "lime soda"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_011",
+    "sort": 10
+   },
+   {
+    "name": "Mango Lassi",
+    "category": "Cold Drinks",
+    "station": "drinks",
+    "price": 13000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "mango-lassi-less-sugar",
+      "name": "Less sugar",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "lassi",
+     "ml"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_012",
+    "sort": 11
+   },
+   {
+    "name": "Masala Chaas",
+    "category": "Cold Drinks",
+    "station": "drinks",
+    "price": 7000,
+    "variants": [],
+    "modifiers": [],
+    "aliases": [
+     "chaas",
+     "buttermilk"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_013",
+    "sort": 12
+   },
+   {
+    "name": "Watermelon Juice",
+    "category": "Cold Drinks",
+    "station": "drinks",
+    "price": 11000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "watermelon-juice-no-sugar",
+      "name": "No sugar",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "wj",
+     "tarbooz"
+    ],
+    "favorite": false,
+    "available": false,
+    "id": "item_014",
+    "sort": 13
+   },
+   {
+    "name": "Paneer Sandwich",
+    "category": "Sandwiches",
+    "station": "food",
+    "price": 19000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "paneer-sandwich-extra-cheese",
+      "name": "Extra cheese",
+      "price": 3000
+     },
+     {
+      "id": "paneer-sandwich-no-onion",
+      "name": "No onion",
+      "price": 0
+     },
+     {
+      "id": "paneer-sandwich-jain",
+      "name": "Jain",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "ps",
+     "paneer sand"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_015",
+    "sort": 14
+   },
+   {
+    "name": "Veg Grilled Sandwich",
+    "category": "Sandwiches",
+    "station": "food",
+    "price": 16000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "veg-grilled-sandwich-extra-cheese",
+      "name": "Extra cheese",
+      "price": 3000
+     },
+     {
+      "id": "veg-grilled-sandwich-no-onion",
+      "name": "No onion",
+      "price": 0
+     },
+     {
+      "id": "veg-grilled-sandwich-jain",
+      "name": "Jain",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "vgs",
+     "veg grill"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_016",
+    "sort": 15
+   },
+   {
+    "name": "Bombay Masala Toast",
+    "category": "Sandwiches",
+    "station": "food",
+    "price": 14000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "bombay-masala-toast-extra-cheese",
+      "name": "Extra cheese",
+      "price": 3000
+     },
+     {
+      "id": "bombay-masala-toast-no-green-chutney",
+      "name": "No green chutney",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "bmt",
+     "masala toast"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_017",
+    "sort": 16
+   },
+   {
+    "name": "Chicken Club Sandwich",
+    "category": "Sandwiches",
+    "station": "food",
+    "price": 24000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "chicken-club-sandwich-extra-cheese",
+      "name": "Extra cheese",
+      "price": 3000
+     },
+     {
+      "id": "chicken-club-sandwich-no-mayo",
+      "name": "No mayo",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "club"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_018",
+    "sort": 17
+   },
+   {
+    "name": "Cheese Chilli Toast",
+    "category": "Sandwiches",
+    "station": "food",
+    "price": 15000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "cheese-chilli-toast-less-chilli",
+      "name": "Less chilli",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "chilli toast"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_019",
+    "sort": 18
+   },
+   {
+    "name": "Egg Mayo Sandwich",
+    "category": "Sandwiches",
+    "station": "food",
+    "price": 17000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "egg-mayo-sandwich-no-onion",
+      "name": "No onion",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "egg sand"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_020",
+    "sort": 19
+   },
+   {
+    "name": "Vada Pav",
+    "category": "Snacks",
+    "station": "food",
+    "price": 4000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "vada-pav-extra-chutney",
+      "name": "Extra chutney",
+      "price": 0
+     },
+     {
+      "id": "vada-pav-no-garlic-chutney",
+      "name": "No garlic chutney",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "vp",
+     "wada pav"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_021",
+    "sort": 20
+   },
+   {
+    "name": "Samosa (2 pcs)",
+    "category": "Snacks",
+    "station": "food",
+    "price": 5000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "samosa-2-pcs-extra-chutney",
+      "name": "Extra chutney",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "samosa"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_022",
+    "sort": 21
+   },
+   {
+    "name": "Veg Puff",
+    "category": "Snacks",
+    "station": "food",
+    "price": 4500,
+    "variants": [],
+    "modifiers": [],
+    "aliases": [
+     "puff"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_023",
+    "sort": 22
+   },
+   {
+    "name": "Masala Fries",
+    "category": "Snacks",
+    "station": "food",
+    "price": 12000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "masala-fries-peri-peri",
+      "name": "Peri peri",
+      "price": 2000
+     },
+     {
+      "id": "masala-fries-cheese-dip",
+      "name": "Cheese dip",
+      "price": 4000
+     }
+    ],
+    "aliases": [
+     "fries",
+     "mf"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_024",
+    "sort": 23
+   },
+   {
+    "name": "Paneer Tikka Roll",
+    "category": "Snacks",
+    "station": "food",
+    "price": 18000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "paneer-tikka-roll-no-onion",
+      "name": "No onion",
+      "price": 0
+     },
+     {
+      "id": "paneer-tikka-roll-extra-paneer",
+      "name": "Extra paneer",
+      "price": 4000
+     }
+    ],
+    "aliases": [
+     "ptr",
+     "paneer roll"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_025",
+    "sort": 24
+   },
+   {
+    "name": "Chicken Kathi Roll",
+    "category": "Snacks",
+    "station": "food",
+    "price": 20000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "chicken-kathi-roll-no-onion",
+      "name": "No onion",
+      "price": 0
+     },
+     {
+      "id": "chicken-kathi-roll-extra-egg",
+      "name": "Extra egg",
+      "price": 2000
+     }
+    ],
+    "aliases": [
+     "ckr",
+     "kathi"
+    ],
+    "favorite": false,
+    "available": false,
+    "id": "item_026",
+    "sort": 25
+   },
+   {
+    "name": "Pav Bhaji",
+    "category": "Snacks",
+    "station": "food",
+    "price": 17000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "pav-bhaji-extra-pav",
+      "name": "Extra pav",
+      "price": 3000
+     },
+     {
+      "id": "pav-bhaji-extra-butter",
+      "name": "Extra butter",
+      "price": 2000
+     },
+     {
+      "id": "pav-bhaji-jain",
+      "name": "Jain",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "pb",
+     "bhaji"
+    ],
+    "favorite": true,
+    "available": true,
+    "id": "item_027",
+    "sort": 26
+   },
+   {
+    "name": "Poha",
+    "category": "Breakfast",
+    "station": "food",
+    "price": 8000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "poha-no-onion",
+      "name": "No onion",
+      "price": 0
+     },
+     {
+      "id": "poha-extra-sev",
+      "name": "Extra sev",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "poha"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_028",
+    "sort": 27
+   },
+   {
+    "name": "Upma",
+    "category": "Breakfast",
+    "station": "food",
+    "price": 8000,
+    "variants": [],
+    "modifiers": [],
+    "aliases": [
+     "upma"
+    ],
+    "favorite": false,
+    "available": false,
+    "id": "item_029",
+    "sort": 28
+   },
+   {
+    "name": "Misal Pav",
+    "category": "Breakfast",
+    "station": "food",
+    "price": 12000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "misal-pav-extra-pav",
+      "name": "Extra pav",
+      "price": 3000
+     },
+     {
+      "id": "misal-pav-less-spicy",
+      "name": "Less spicy",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "mp",
+     "misal"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_030",
+    "sort": 29
+   },
+   {
+    "name": "Brownie",
+    "category": "Desserts",
+    "station": "food",
+    "price": 11000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "brownie-ice-cream",
+      "name": "Ice cream",
+      "price": 5000
+     },
+     {
+      "id": "brownie-warm",
+      "name": "Warm",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "brownie"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_031",
+    "sort": 30
+   },
+   {
+    "name": "Banana Walnut Cake",
+    "category": "Desserts",
+    "station": "food",
+    "price": 9000,
+    "variants": [],
+    "modifiers": [],
+    "aliases": [
+     "bwc",
+     "banana cake"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_032",
+    "sort": 31
+   },
+   {
+    "name": "Gulab Jamun (2 pcs)",
+    "category": "Desserts",
+    "station": "food",
+    "price": 7000,
+    "variants": [],
+    "modifiers": [
+     {
+      "id": "gulab-jamun-2-pcs-warm",
+      "name": "Warm",
+      "price": 0
+     }
+    ],
+    "aliases": [
+     "gj",
+     "jamun"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_033",
+    "sort": 32
+   },
+   {
+    "name": "Masala \"Special\" Chai",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 4500,
+    "variants": [],
+    "modifiers": [],
+    "aliases": [
+     "msc"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_60c214e2-7a13-41b1-8813-3dbe78b660ce",
+    "sort": 34
+   },
+   {
+    "name": "मसाला चाय (Masala Chai)",
+    "category": "Chai & Coffee",
+    "station": "drinks",
+    "price": 4000,
+    "variants": [],
+    "modifiers": [],
+    "aliases": [
+     "मसाला"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_e936992a-fc4d-4b01-8971-92ad60c9f946",
+    "sort": 35
+   },
+   {
+    "name": "Toast, Butter",
+    "category": "Snacks",
+    "station": "food",
+    "price": 6000,
+    "variants": [],
+    "modifiers": [],
+    "aliases": [
+     "tb"
+    ],
+    "favorite": false,
+    "available": true,
+    "id": "item_f8883db8-1e2c-48e9-9046-454d30fab1ea",
+    "sort": 33
+   }
+  ],
+  "orders": [
+   {
+    "id": "ord_249c3bf8-384b-4b83-9eef-ecf4ec2f77a2",
+    "registerId": "reg_7413804b-ea31-4f95-8077-8a431d4c171c",
+    "shiftId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "status": "draft",
+    "type": "takeaway",
+    "tableLabel": "",
+    "lines": [],
+    "held": false,
+    "createdAt": "2026-12-05T07:48:57.023Z",
+    "updatedAt": "2026-12-05T07:48:57.023Z",
+    "createdBy": "Asha (demo cashier)"
+   },
+   {
+    "id": "ord_5d5d7cfd-c71d-4d0d-a583-7c07726df674",
+    "registerId": "reg_7413804b-ea31-4f95-8077-8a431d4c171c",
+    "shiftId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "status": "draft",
+    "type": "takeaway",
+    "tableLabel": "",
+    "lines": [],
+    "held": false,
+    "createdAt": "2026-12-05T07:48:57.033Z",
+    "updatedAt": "2026-12-05T07:48:57.033Z",
+    "createdBy": "Asha (demo cashier)"
+   },
+   {
+    "id": "ord_bac37527-5164-48f8-bdef-93deb7d83505",
+    "registerId": "reg_7413804b-ea31-4f95-8077-8a431d4c171c",
+    "shiftId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "status": "draft",
+    "type": "takeaway",
+    "tableLabel": "",
+    "lines": [],
+    "held": false,
+    "createdAt": "2026-12-05T07:48:57.025Z",
+    "updatedAt": "2026-12-05T07:48:57.025Z",
+    "createdBy": "Asha (demo cashier)"
+   },
+   {
+    "id": "ord_f90ec509-aacf-4ff8-909f-79271d253751",
+    "registerId": "reg_7413804b-ea31-4f95-8077-8a431d4c171c",
+    "shiftId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "status": "completed",
+    "type": "takeaway",
+    "tableLabel": "",
+    "lines": [
+     {
+      "id": "ln_23205f0b-2b5c-41f1-b49e-819b59f08278",
+      "itemId": "item_001",
+      "name": "Chai",
+      "unitPrice": 3000,
+      "modifiers": [],
+      "note": "",
+      "qty": 1,
+      "station": "drinks",
+      "sentQty": 0,
+      "addedAt": "2026-12-05T07:48:56.559Z"
+     }
+    ],
+    "held": false,
+    "createdAt": "2026-12-05T07:48:51.933Z",
+    "updatedAt": "2026-12-05T07:48:56.961Z",
+    "createdBy": "Asha (demo cashier)",
+    "token": 1,
+    "businessDate": "2026-12-05",
+    "saleId": "sale_c7048540-49f1-4c62-85ad-253670e7cea6"
+   }
+  ],
+  "tickets": [],
+  "sales": [
+   {
+    "id": "sale_c7048540-49f1-4c62-85ad-253670e7cea6",
+    "orderId": "ord_f90ec509-aacf-4ff8-909f-79271d253751",
+    "receiptNo": "R1-000001",
+    "registerId": "reg_7413804b-ea31-4f95-8077-8a431d4c171c",
+    "outletId": "outlet_demo",
+    "shiftId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "businessDate": "2026-12-05",
+    "token": 1,
+    "orderType": "takeaway",
+    "tableLabel": "",
+    "lines": [
+     {
+      "lineId": "ln_23205f0b-2b5c-41f1-b49e-819b59f08278",
+      "itemId": "item_001",
+      "name": "Chai",
+      "modifiers": [],
+      "note": "",
+      "qty": 1,
+      "unitPrice": 3000,
+      "gross": 3000,
+      "discount": 0,
+      "taxable": 3000,
+      "tax": 150,
+      "total": 3150
+     }
+    ],
+    "totals": {
+     "subtotal": 3000,
+     "discount": 0,
+     "taxable": 3000,
+     "tax": 150,
+     "total": 3150
+    },
+    "tax": {
+     "id": "demo-5-excl",
+     "label": "Synthetic tax 5% (demo only)",
+     "mode": "exclusive",
+     "rateBp": 500,
+     "synthetic": true,
+     "effectiveFrom": "2026-01-01"
+    },
+    "tenderIds": [
+     "td_ed704db1-f4fd-4753-8880-b1f5512fdcd8"
+    ],
+    "cashier": "Asha (demo cashier)",
+    "createdAt": "2026-12-05T07:48:56.961Z",
+    "demo": true,
+    "opId": "op_515a27a9-73e4-458d-9c1f-8c0d8ed18854"
+   }
+  ],
+  "tenders": [
+   {
+    "id": "td_ed704db1-f4fd-4753-8880-b1f5512fdcd8",
+    "orderId": "ord_f90ec509-aacf-4ff8-909f-79271d253751",
+    "shiftId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "method": "cash",
+    "amount": 3150,
+    "tendered": 3150,
+    "change": 0,
+    "status": "confirmed",
+    "createdAt": "2026-12-05T07:48:56.961Z",
+    "createdBy": "Asha (demo cashier)",
+    "confirmedAt": "2026-12-05T07:48:56.961Z",
+    "confirmedBy": "Asha (demo cashier)",
+    "opId": "op_515a27a9-73e4-458d-9c1f-8c0d8ed18854",
+    "saleId": "sale_c7048540-49f1-4c62-85ad-253670e7cea6"
+   }
+  ],
+  "merchant": [],
+  "refunds": [],
+  "shifts": [
+   {
+    "id": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "registerId": "reg_7413804b-ea31-4f95-8077-8a431d4c171c",
+    "outletId": "outlet_demo",
+    "status": "open",
+    "openingFloat": 200000,
+    "openedAt": "2026-12-05T07:48:51.880Z",
+    "openedBy": "Asha (demo cashier)",
+    "businessDate": "2026-12-05"
+   }
+  ],
+  "issues": [],
+  "prints": [],
+  "audit": [
+   {
+    "id": "au_0068eb69-60b6-4521-a369-4ac788ee569f",
+    "at": "2026-12-05T07:48:52.277Z",
+    "actor": "Asha (demo cashier)",
+    "role": "cashier",
+    "action": "menu.import",
+    "entity": "menu",
+    "entityId": "menu",
+    "detail": "3 items, merge"
+   },
+   {
+    "id": "au_633d55fe-3c91-486a-a6bd-508083de8717",
+    "at": "2026-12-05T07:48:51.883Z",
+    "actor": "Asha (demo cashier)",
+    "role": "cashier",
+    "action": "shift.open",
+    "entity": "shift",
+    "entityId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "detail": "Opening float ₹2,000.00"
+   },
+   {
+    "id": "au_f026996b-0e4c-4284-b343-3a4bf0083330",
+    "at": "2026-12-05T07:48:56.967Z",
+    "actor": "Asha (demo cashier)",
+    "role": "cashier",
+    "action": "sale.complete",
+    "entity": "sale",
+    "entityId": "sale_c7048540-49f1-4c62-85ad-253670e7cea6",
+    "detail": "R1-000001 cash ₹31.50, received ₹31.50, change ₹0.00"
+   }
+  ],
+  "ops": [
+   {
+    "opId": "op_515a27a9-73e4-458d-9c1f-8c0d8ed18854",
+    "kind": "checkout",
+    "payloadHash": "1d9a9b7513ba231f",
+    "resultId": "sale_c7048540-49f1-4c62-85ad-253670e7cea6",
+    "at": "2026-12-05T07:48:56.967Z"
+   },
+   {
+    "opId": "op_f4c63bf4-8775-418d-98b0-bc4178a7adaa",
+    "kind": "openShift",
+    "payloadHash": "2f834a9b68276e77",
+    "resultId": "sh_1cc7a760-bb88-46e7-9ac2-99e993ea806e",
+    "at": "2026-12-05T07:48:51.882Z"
+   }
+  ],
+  "meta": [
+   {
+    "key": "activeOrderId",
+    "value": "ord_5d5d7cfd-c71d-4d0d-a583-7c07726df674"
+   },
+   {
+    "key": "menuCleared",
+    "value": false
+   },
+   {
+    "key": "receiptSeq",
+    "value": 1
+   },
+   {
+    "key": "register",
+    "value": {
+     "registerId": "reg_7413804b-ea31-4f95-8077-8a431d4c171c",
+     "label": "R1",
+     "outletId": "outlet_demo",
+     "outletName": "Demo Café, Mumbai",
+     "createdAt": "2026-12-05T07:48:51.647Z"
+    }
+   },
+   {
+    "key": "settings",
+    "value": {
+     "receiptWidth": 80,
+     "density": "roomy",
+     "images": true,
+     "cutoffHour": 4,
+     "guideDismissed": false
+    }
+   },
+   {
+    "key": "tokenSeq:2026-12-05",
+    "value": 1
+   }
+  ]
+ }
+}

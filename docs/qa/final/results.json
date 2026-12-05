@@ -1,0 +1,690 @@
+{
+  "label": "final",
+  "ranAt": "2026-12-05T08:05:58.931Z",
+  "commit": "7c52243+uncommitted changes",
+  "browser": "Chromium (Playwright 1.63.0)",
+  "node": "v22.23.4",
+  "summary": {
+    "PASS": 75,
+    "FAIL": 1,
+    "N/A": 4,
+    "BLOCKED": 1,
+    "NOT RUN": 1
+  },
+  "metrics": {
+    "keyboardFixtureMs": 1665,
+    "touchFixtureMs": 1969,
+    "tenBillsMs": [
+      1263,
+      1149,
+      1126,
+      1101,
+      1276,
+      1292,
+      1112,
+      1079,
+      1155,
+      1127
+    ],
+    "addLatency": {
+      "n": 40,
+      "p50": 19.7,
+      "p95": 21.3,
+      "max": 22.5
+    },
+    "coldLoadMs": 344,
+    "cachedReloadMs": 128
+  },
+  "results": [
+    {
+      "id": "Q01.1",
+      "q": "Q01",
+      "name": "clean profile loads the entry point at #/register with the Open shift form",
+      "status": "PASS",
+      "detail": "",
+      "ms": 290
+    },
+    {
+      "id": "Q01.2",
+      "q": "Q01",
+      "name": "every rail entry opens its screen and marks itself current",
+      "status": "PASS",
+      "detail": "",
+      "ms": 446
+    },
+    {
+      "id": "Q01.3",
+      "q": "Q01",
+      "name": "deep links: an order, an unknown order, an unknown route, browser back and forward",
+      "status": "PASS",
+      "detail": "order true, unknown order true, unknown route true, back true, forward true",
+      "ms": 135
+    },
+    {
+      "id": "Q01.4",
+      "q": "Q01",
+      "name": "every dialog opens and closes with Escape (shortcuts, drawer, discount, void, payment, reset)",
+      "status": "PASS",
+      "detail": "shortcuts, drawer, discount, void, payment, reset",
+      "ms": 543
+    },
+    {
+      "id": "Q01.5",
+      "q": "Q01",
+      "name": "no unexpected console errors or failed asset requests during the session",
+      "status": "PASS",
+      "detail": "none",
+      "ms": 0
+    },
+    {
+      "id": "Q02.1",
+      "q": "Q02",
+      "name": "keyboard only: fixture, KOT, ₹500 cash, receipt R1-000001, back to a new order",
+      "status": "PASS",
+      "detail": "due ₹430.50, change ₹69.50, Receipt R1-000001 saved, cash field focused true, New order focused true, sales 1, KOTs 2, scripted time 1.7 s",
+      "ms": 1680
+    },
+    {
+      "id": "Q02.4",
+      "q": "Q02",
+      "name": "sale records the signed-in cashier, takeaway, synthetic 5% tax and a DEMO receipt",
+      "status": "PASS",
+      "detail": "Asha (demo cashier), takeaway, 5%",
+      "ms": 7
+    },
+    {
+      "id": "Q02.2",
+      "q": "Q02",
+      "name": "touch only at 1024×768: same fixture by taps, ₹500 quick-cash button, sale saved",
+      "status": "PASS",
+      "detail": "change ₹69.50, total 43050, scripted time 2.0 s",
+      "ms": 1975
+    },
+    {
+      "id": "Q02.3",
+      "q": "Q02",
+      "name": "dine-in at table T4: ticket and receipt carry the table",
+      "status": "PASS",
+      "detail": "ticket table T4, kitchen shows T4 true",
+      "ms": 954
+    },
+    {
+      "id": "Q03.1",
+      "q": "Q03",
+      "name": "aliases, initials and partial words: cc, ps, kaapi, jamun, \"masala ch\"; pizza has no match",
+      "status": "PASS",
+      "detail": "{\"cc\":\"Cold Coffee\",\"ps\":\"Paneer Sandwich\",\"kaapi\":\"Filter Coffee\",\"jamun\":\"Gulab Jamun (2 pcs)\",\"masala ch\":\"Masala Chai\"}",
+      "ms": 646
+    },
+    {
+      "id": "Q03.2",
+      "q": "Q03",
+      "name": "sold-out item stays visible as \"Sold out\" and Enter adds nothing",
+      "status": "PASS",
+      "detail": "",
+      "ms": 295
+    },
+    {
+      "id": "Q03.3",
+      "q": "Q03",
+      "name": "same item with different options makes separate lines; identical adds merge",
+      "status": "FAIL",
+      "detail": "locator.waitFor: Timeout 8000ms exceeded.",
+      "ms": 8136
+    },
+    {
+      "id": "Q03.4",
+      "q": "Q03",
+      "name": "quantities stay in range: minus to zero removes an unsent line, drawer quantity cannot go below 1",
+      "status": "PASS",
+      "detail": "Chai lines after removing the option line 1, drawer minus disabled at 1 true",
+      "ms": 405
+    },
+    {
+      "id": "Q03.5",
+      "q": "Q03",
+      "name": "required choice: Cold Coffee opens the drawer with a size selected and the price shown",
+      "status": "PASS",
+      "detail": "Regular₹160 · Add item₹160.00",
+      "ms": 282
+    },
+    {
+      "id": "Q03.6",
+      "q": "Q03",
+      "name": "hold a dine-in order with a note, reload, resume: lines, note, mode and table come back",
+      "status": "PASS",
+      "detail": "lines 2→2, note true, Table T2 · New, table field T2",
+      "ms": 1037
+    },
+    {
+      "id": "Q03.7",
+      "q": "Q03",
+      "name": "search, quantity controls and Review payment reachable at 1366×768, 1024×768, 768×1024 and 390×844",
+      "status": "PASS",
+      "detail": "1366×768 ok, 1024×768 ok, 768×1024 ok, 390×844 ok",
+      "ms": 5945
+    },
+    {
+      "id": "Q04.1",
+      "q": "Q04",
+      "name": "10% discount with manager PIN: ₹410.00 − ₹41.00, tax ₹18.45, total ₹387.45",
+      "status": "PASS",
+      "detail": "Subtotal₹410.00Discount 10%Remove−₹41.00Synthetic tax 5% (demo only)₹18.45",
+      "ms": 369
+    },
+    {
+      "id": "Q04.2",
+      "q": "Q04",
+      "name": "fixed ₹50 discount: total ₹378.00 (tax on the discounted ₹360.00)",
+      "status": "PASS",
+      "detail": "",
+      "ms": 520
+    },
+    {
+      "id": "Q04.3",
+      "q": "Q04",
+      "name": "short cash shows \"Still to pay ₹30.50\" and Confirm cash stays disabled; exact amount works",
+      "status": "PASS",
+      "detail": "Still to pay₹30.50, disabled true, exact → change ₹0.00",
+      "ms": 299
+    },
+    {
+      "id": "Q04.4",
+      "q": "Q04",
+      "name": "a finalized bill keeps its amounts after the menu price changes and after reload",
+      "status": "PASS",
+      "detail": "receipt still shows 2 × Chai 60.00 and ₹430.50",
+      "ms": 602
+    },
+    {
+      "id": "Q04.5",
+      "q": "Q04",
+      "name": "open draft after a price change: the policy is explicit (old line keeps its price and says so; new adds use today's price)",
+      "status": "PASS",
+      "detail": "Chai line amounts ₹30.00 + ₹35.00, price note shown true, total ₹68.25",
+      "ms": 1353
+    },
+    {
+      "id": "Q04.6",
+      "q": "Q04",
+      "name": "cashier with a wrong manager PIN cannot apply a discount",
+      "status": "PASS",
+      "detail": "error shown true, discount stored false",
+      "ms": 328
+    },
+    {
+      "id": "Q04.7",
+      "q": "Q04",
+      "name": "cashier with a wrong manager PIN cannot refund",
+      "status": "PASS",
+      "detail": "error shown true, refunds 0",
+      "ms": 351
+    },
+    {
+      "id": "Q05.1",
+      "q": "Q05",
+      "name": "double-clicking Confirm cash makes one sale and one tender",
+      "status": "PASS",
+      "detail": "sales 1, tenders 1",
+      "ms": 929
+    },
+    {
+      "id": "Q05.2",
+      "q": "Q05",
+      "name": "two tabs confirming the same order make one sale, both show the same receipt",
+      "status": "PASS",
+      "detail": "sales for the order 1; tab A \"Receipt R1-000002 saved\", tab B \"Receipt R1-000002 saved\"",
+      "ms": 1247
+    },
+    {
+      "id": "Q05.3",
+      "q": "Q05",
+      "name": "reload right after commit, before the confirmation shows: one sale, recoverable from \"Last sale\"",
+      "status": "PASS",
+      "detail": "confirmation hidden true, sales 3, Last sale link true",
+      "ms": 1453
+    },
+    {
+      "id": "Q05.4",
+      "q": "Q05",
+      "name": "refund: double-click and two tabs make one linked refund",
+      "status": "PASS",
+      "detail": "refunds 1",
+      "ms": 1366
+    },
+    {
+      "id": "Q05.5",
+      "q": "Q05",
+      "name": "shift close: double-click and a second tab make one close and one audit entry",
+      "status": "PASS",
+      "detail": "closed shifts 1, close audit entries 1",
+      "ms": 857
+    },
+    {
+      "id": "Q06.1",
+      "q": "Q06",
+      "name": "warm offline: order survives reload offline, cash sale completes, one sale after reconnect",
+      "status": "PASS",
+      "detail": "sales offline 1, after reconnect 1, bundled font offline true",
+      "ms": 1592
+    },
+    {
+      "id": "Q06.2",
+      "q": "Q06",
+      "name": "offline note tells the cashier cash orders keep working",
+      "status": "PASS",
+      "detail": "Offline. Orders are saved on this device and you can keep taking cash orders. UPI status checks wait for a connection.",
+      "ms": 219
+    },
+    {
+      "id": "Q06.3",
+      "q": "Q06",
+      "name": "UPI status check while offline keeps the payment pending and says the provider is unreachable",
+      "status": "PASS",
+      "detail": "Last checked 01:34 pm: can't reach the payment provider (no connection). 1 check so far.",
+      "ms": 1286
+    },
+    {
+      "id": "Q06.4",
+      "q": "Q06",
+      "name": "cold, never-cached start without network cannot load the app (documented limitation)",
+      "status": "PASS",
+      "detail": "browser offline error page, as documented: first load needs a connection",
+      "ms": 69
+    },
+    {
+      "id": "Q06.5",
+      "q": "Q06",
+      "name": "sync replay, duplicate acknowledgment, stale credentials, sync conflict",
+      "status": "N/A",
+      "detail": "No backend in the demo: nothing syncs. Designed for the pilot in docs/architecture.md."
+    },
+    {
+      "id": "Q07.1",
+      "q": "Q07",
+      "name": "sending twice quickly makes exactly one KOT per station",
+      "status": "PASS",
+      "detail": "tickets 2",
+      "ms": 818
+    },
+    {
+      "id": "Q07.2",
+      "q": "Q07",
+      "name": "add and cancel after send: linked ADDED TO and CANCEL FROM tickets, originals unchanged, notes kept",
+      "status": "PASS",
+      "detail": "addition → R1-K0001, cancellation → R1-K0002, originals unchanged true",
+      "ms": 1318
+    },
+    {
+      "id": "Q07.3",
+      "q": "Q07",
+      "name": "kitchen status is independent of payment: a preparing ticket stays preparing after the sale",
+      "status": "PASS",
+      "detail": "R1-K0001 preparing",
+      "ms": 1038
+    },
+    {
+      "id": "Q07.4",
+      "q": "Q07",
+      "name": "kitchen screen says it is a same-browser queue",
+      "status": "PASS",
+      "detail": "Same browser only: tickets from registers on this device",
+      "ms": 181
+    },
+    {
+      "id": "Q07.5",
+      "q": "Q07",
+      "name": "KOT connectivity loss or kitchen printer failure",
+      "status": "N/A",
+      "detail": "Same-browser queue only; no network KOT and no kitchen printer in the demo."
+    },
+    {
+      "id": "Q08.1",
+      "q": "Q08",
+      "name": "pending UPI is never counted: close screen net sales stay ₹0.00 while it is pending",
+      "status": "PASS",
+      "detail": "net sales ₹0.00",
+      "ms": 891
+    },
+    {
+      "id": "Q08.2",
+      "q": "Q08",
+      "name": "\"Check payment status\" while the provider says pending keeps it pending and shows when it was checked",
+      "status": "PASS",
+      "detail": "Last checked 01:34 pm: provider says pending. 1 check so far.",
+      "ms": 355
+    },
+    {
+      "id": "Q08.3",
+      "q": "Q08",
+      "name": "delayed success: the check confirms one provider-verified sale; checking again changes nothing",
+      "status": "PASS",
+      "detail": "sales 1, verified by provider_status",
+      "ms": 495
+    },
+    {
+      "id": "Q08.4",
+      "q": "Q08",
+      "name": "failure: no sale, attempt marked failed, a new attempt can start",
+      "status": "PASS",
+      "detail": "failed attempt stored true, start again offered true",
+      "ms": 976
+    },
+    {
+      "id": "Q08.5",
+      "q": "Q08",
+      "name": "expiry: the QR expires, no sale, the cashier can start again or take cash",
+      "status": "PASS",
+      "detail": "expired attempt stored true",
+      "ms": 457
+    },
+    {
+      "id": "Q08.6",
+      "q": "Q08",
+      "name": "provider timeout: no answer keeps the payment pending and says not to collect again",
+      "status": "PASS",
+      "detail": "Last checked 01:34 pm: no answer from the provider. 1 check so far.",
+      "ms": 457
+    },
+    {
+      "id": "Q08.7",
+      "q": "Q08",
+      "name": "duplicate success notification for the same transaction makes one sale and no false alarm",
+      "status": "PASS",
+      "detail": "sales 2, duplicate-collection issues 0",
+      "ms": 484
+    },
+    {
+      "id": "Q08.8",
+      "q": "Q08",
+      "name": "amount mismatch: ₹0.50 short cannot confirm and is flagged",
+      "status": "PASS",
+      "detail": "sales 2, staff confirm blocked true, flagged true",
+      "ms": 1078
+    },
+    {
+      "id": "Q08.9",
+      "q": "Q08",
+      "name": "late success after switching to cash: no second sale, flagged as possible double payment",
+      "status": "PASS",
+      "detail": "flagged true, sales 3",
+      "ms": 1033
+    },
+    {
+      "id": "Q08.10",
+      "q": "Q08",
+      "name": "the screen says a customer success screen is not proof",
+      "status": "PASS",
+      "detail": "",
+      "ms": 559
+    },
+    {
+      "id": "Q08.11",
+      "q": "Q08",
+      "name": "card and mixed tender",
+      "status": "N/A",
+      "detail": "Not offered in the demo UI; there is no card or split-tender flow to test."
+    },
+    {
+      "id": "Q09.1",
+      "q": "Q09",
+      "name": "80 mm and 58 mm previews render at about 302 px and 219 px",
+      "status": "PASS",
+      "detail": "302 px, 219 px",
+      "ms": 355
+    },
+    {
+      "id": "Q09.2",
+      "q": "Q09",
+      "name": "cancelled print dialog: \"Print requested\", sale unchanged",
+      "status": "PASS",
+      "detail": "sales 1, print requests 1",
+      "ms": 120
+    },
+    {
+      "id": "Q09.3",
+      "q": "Q09",
+      "name": "printer failure: sale stays saved and the screen says printing needs attention",
+      "status": "PASS",
+      "detail": "",
+      "ms": 114
+    },
+    {
+      "id": "Q09.4",
+      "q": "Q09",
+      "name": "reprint from Orders: same receipt, DUPLICATE marker, every request on the audit trail",
+      "status": "PASS",
+      "detail": "print requests 3, duplicates 2, audit 3",
+      "ms": 478
+    },
+    {
+      "id": "Q09.5",
+      "q": "Q09",
+      "name": "receipt carries the merchant name as text and a one-bit product mark, separate from the receipt number",
+      "status": "PASS",
+      "detail": "mark true",
+      "ms": 7
+    },
+    {
+      "id": "Q09.6",
+      "q": "Q09",
+      "name": "real thermal printer",
+      "status": "BLOCKED",
+      "detail": "No printer is attached to the cloud workspace. Only the browser print hand-off was tested."
+    },
+    {
+      "id": "Q10.1",
+      "q": "Q10",
+      "name": "void before payment: reason, approver, role and time on the audit trail; VOID ticket if sent",
+      "status": "PASS",
+      "detail": "Customer left (test) · Approved by Rohan (demo manager); kitchen told to stop · cashier",
+      "ms": 990
+    },
+    {
+      "id": "Q10.2",
+      "q": "Q10",
+      "name": "cashier with a wrong PIN cannot void",
+      "status": "PASS",
+      "detail": "",
+      "ms": 435
+    },
+    {
+      "id": "Q10.3",
+      "q": "Q10",
+      "name": "permitted full refund: linked record, original sale untouched, both in the shift",
+      "status": "PASS",
+      "detail": "refund → R1-000001, sale unchanged true",
+      "ms": 455
+    },
+    {
+      "id": "Q10.4",
+      "q": "Q10",
+      "name": "refund after the original shift closed: goes to the next shift, closed snapshot unchanged",
+      "status": "PASS",
+      "detail": "refund in shift new, closed snapshot unchanged true",
+      "ms": 1507
+    },
+    {
+      "id": "Q11.1",
+      "q": "Q11",
+      "name": "shift fixture: expected ₹1,000.00, counted ₹990.00 → −₹10.00, net confirmed ₹105.00, ₹210.00 pending only in exceptions",
+      "status": "PASS",
+      "detail": "expected ₹1,000.00, variance −₹10.00, net ₹105.00, pending \"UPI pending₹210.00 started 01:35 pm by Asha (demo cashier). \"",
+      "ms": 69
+    },
+    {
+      "id": "Q11.2",
+      "q": "Q11",
+      "name": "pending-blocks-close policy: same reconciliation, close blocked with a reason",
+      "status": "PASS",
+      "detail": "expected ₹1,000.00, variance −₹10.00, blocked message true, button disabled true",
+      "ms": 1553
+    },
+    {
+      "id": "Q11.3",
+      "q": "Q11",
+      "name": "variance needs an explanation; retrying close makes one close",
+      "status": "PASS",
+      "detail": "blocked without explanation true",
+      "ms": 546
+    },
+    {
+      "id": "Q11.4",
+      "q": "Q11",
+      "name": "exports reconcile to the ledger: UTF-8 BOM, quoting, formula-safe text",
+      "status": "PASS",
+      "detail": "shift and transaction CSVs match the close screen",
+      "ms": 100
+    },
+    {
+      "id": "Q11.5",
+      "q": "Q11",
+      "name": "business-date cutoff: a shift opened at 02:30 IST belongs to the previous business date",
+      "status": "PASS",
+      "detail": "opened 2026-12-05T21:00:00.000Z → business date 2026-12-05",
+      "ms": 361
+    },
+    {
+      "id": "Q12.1",
+      "q": "Q12",
+      "name": "bad file: malformed header, duplicates, invalid price, quotes and commas give row-level errors and write nothing",
+      "status": "PASS",
+      "detail": "2 problems to fix. Nothing will be imported until they're fixed.Row 4 · price: \"abc\" is not a price. Use rupees like 160 or 160.50Row 5 · row: Duplicate of row ",
+      "ms": 107
+    },
+    {
+      "id": "Q12.2",
+      "q": "Q12",
+      "name": "valid file with quotes, commas and Devanagari imports atomically and reads back exactly",
+      "status": "PASS",
+      "detail": "items 36, exact names true, found by Devanagari alias true, bundled Devanagari font true",
+      "ms": 1009
+    },
+    {
+      "id": "Q12.3",
+      "q": "Q12",
+      "name": "interrupted import (storage error mid-commit) leaves the menu unchanged",
+      "status": "PASS",
+      "detail": "menu items after the failed commit 36 (expected 36); storage problem shown true",
+      "ms": 1140
+    },
+    {
+      "id": "Q12.4",
+      "q": "Q12",
+      "name": "backup from one profile restores exactly into a separate, isolated profile",
+      "status": "PASS",
+      "detail": "source R1-000001:3150 → restored R1-000001:3150",
+      "ms": 2049
+    },
+    {
+      "id": "Q13.1",
+      "q": "Q13",
+      "name": "register, checkout, kitchen, orders and shift at four viewports: no sideways scroll, primary actions on screen",
+      "status": "PASS",
+      "detail": "1366×768: ok; 1024×768: ok; 768×1024: ok; 390×844: ok",
+      "ms": 25152
+    },
+    {
+      "id": "Q13.2",
+      "q": "Q13",
+      "name": "long dish name, large amounts and a 15-line order stay readable and reachable",
+      "status": "PASS",
+      "detail": "15 lines, total ₹28,980.00, amounts fit true, Review payment on screen true",
+      "ms": 4425
+    },
+    {
+      "id": "Q13.3",
+      "q": "Q13",
+      "name": "reduced motion: animations are effectively off",
+      "status": "PASS",
+      "detail": "longest running animation 0.01 ms",
+      "ms": 648
+    },
+    {
+      "id": "Q13.4",
+      "q": "Q13",
+      "name": "blocked web fonts: the register still renders with the system fallback and keeps working",
+      "status": "PASS",
+      "detail": "fallback in use true, total ₹31.50",
+      "ms": 1321
+    },
+    {
+      "id": "Q13.5",
+      "q": "Q13",
+      "name": "favicon and app icons use the current product mark",
+      "status": "PASS",
+      "detail": "cobalt mark, ink theme colour",
+      "ms": 24
+    },
+    {
+      "id": "Q13.6",
+      "q": "Q13",
+      "name": "forced colours (Windows contrast themes): logo, focus and the primary action stay visible",
+      "status": "PASS",
+      "detail": "see Q13-forced-colors.png",
+      "ms": 1321
+    },
+    {
+      "id": "Q14.1",
+      "q": "Q14",
+      "name": "storage fails mid-order: status says so, payment is blocked, the order stays; recovery restores it",
+      "status": "PASS",
+      "detail": "header \"Shift openOnlineNeeds attention: not savingOffline-ready\", payment blocked true, order kept true, recovered true",
+      "ms": 1087
+    },
+    {
+      "id": "Q14.2",
+      "q": "Q14",
+      "name": "storage blocked at start: clear message instead of a broken register",
+      "status": "PASS",
+      "detail": "",
+      "ms": 166
+    },
+    {
+      "id": "Q14.3",
+      "q": "Q14",
+      "name": "unsupported actions are not offered (no card, split tender, printer setup or sign-in buttons)",
+      "status": "PASS",
+      "detail": "only Cash and UPI (simulated)",
+      "ms": 670
+    },
+    {
+      "id": "Q14.4",
+      "q": "Q14",
+      "name": "sign-in, server role boundaries, outlet isolation, staging backups",
+      "status": "N/A",
+      "detail": "No backend or authentication in the demo. Roles are a labelled UI simulation."
+    },
+    {
+      "id": "Q15.1",
+      "q": "Q15",
+      "name": "ten mixed bills, each reloaded once before payment, all reconcile on the close screen",
+      "status": "PASS",
+      "detail": "10 sales true, ledger ₹1953.00 = bills ₹1953.00, close screen ₹1,953.00; scripted time per bill 1079–1292 ms",
+      "ms": 11732
+    },
+    {
+      "id": "Q15.2",
+      "q": "Q15",
+      "name": "add-to-cart latency over 40 taps (warmed menu): p95 at or under 150 ms",
+      "status": "PASS",
+      "detail": "n 40, p50 19.7 ms, p95 21.3 ms, max 22.5 ms (headless Chromium, cloud container, 2 vCPU; time from tap to the updated bill line on the next frame)",
+      "ms": 2592
+    },
+    {
+      "id": "Q15.3",
+      "q": "Q15",
+      "name": "cold first load and cached reload times",
+      "status": "PASS",
+      "detail": "cold first load to Open shift 344 ms; cached reload 128 ms (local preview server, same container)",
+      "ms": 621
+    },
+    {
+      "id": "Q15.4",
+      "q": "Q15",
+      "name": "first-time cashier walkthrough on real counter hardware",
+      "status": "NOT RUN",
+      "detail": "No participants or counter hardware in this session. Script and targets are in docs/benchmark.md."
+    }
+  ]
+}

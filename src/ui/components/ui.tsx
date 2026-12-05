@@ -62,7 +62,7 @@ export function Dialog({ title, onClose, children, footer, variant = 'modal', de
  */
 export function ApprovalDialog({ title, description, confirmLabel, danger, extra, canConfirm = true, onConfirm, onClose }: {
   title: string; description: string; confirmLabel: string; danger?: boolean; extra?: ReactNode; canConfirm?: boolean;
-  onConfirm: (reason: string, approvedBy: string) => Promise<void>; onClose: () => void;
+  onConfirm: (reason: string, approvedBy: string, managerPin?: string) => Promise<void>; onClose: () => void;
 }) {
   const actor = useActor();
   const [reason, setReason] = useState('');
@@ -73,9 +73,10 @@ export function ApprovalDialog({ title, description, confirmLabel, danger, extra
   const ok = canConfirm && reason.trim().length >= 3 && (!needPin || pin.length >= 4) && !busy;
   const submit = async () => {
     if (!ok) return;
-    if (needPin && pin !== DEMO_MANAGER_PIN) { setErr('That PIN is not right. Ask the shift manager.'); return; }
     setBusy(true); setErr('');
-    try { await onConfirm(reason.trim(), PEOPLE.manager.name); onClose(); } catch (e) { setErr(errorText(e)); setBusy(false); }
+    // The engine checks the PIN (repo.requireApproval); this dialog only collects it.
+    try { await onConfirm(reason.trim(), needPin ? PEOPLE.manager.name : actor.name, needPin ? pin : undefined); onClose(); }
+    catch (e) { setErr(/PIN/.test(errorText(e)) ? 'That PIN was not accepted. Ask the shift manager.' : errorText(e)); setBusy(false); }
   };
   return (
     <Dialog title={title} description={description} onClose={onClose} footer={<>

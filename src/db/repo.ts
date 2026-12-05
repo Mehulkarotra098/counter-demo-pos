@@ -1,5 +1,6 @@
 import Dexie from 'dexie';
-import { businessDate } from '../domain/businessDate';
+import { businessDate, formatTime } from '../domain/businessDate';
+import { DEMO_MANAGER_PIN } from '../domain/demo';
 import { guessMapping, parseCsv, previewMenuImport } from '../domain/csv';
 import { newId, payloadHash } from '../domain/ids';
 import { kitchenDelta } from '../domain/kitchen';
@@ -8,7 +9,7 @@ import { addLine, assertEditable, liveLines, replaceLine, setNote, setQty, type 
 import { DEMO_TAX, orderTotals, saleLines } from '../domain/tax';
 import type {
   Actor, AuditEvent, Discount, Issue, KitchenTicket, MenuItem, MerchantRecord, Order, OrderType, PrintRequest, Refund, Sale, Shift,
-  ShiftCloseSnapshot, ShiftSummary, Station, Tender, TicketStatus,
+  ShiftCloseSnapshot, ShiftSummary, StatusCheckResult, Station, Tender, TicketStatus,
 } from '../domain/types';
 import sampleMenuCsv from '../data/sample-menu.csv?raw';
 import { getDb, LEDGER_TABLES } from './db';
@@ -25,8 +26,21 @@ export class OpReusedError extends Error {
 export class DomainError extends Error {}
 
 export interface Register { registerId: string; label: string; outletId: string; outletName: string; createdAt: string }
-export interface Settings { receiptWidth: 58 | 80; density: 'compact' | 'roomy'; images: boolean; cutoffHour: number; guideDismissed: boolean }
-export const DEFAULT_SETTINGS: Settings = { receiptWidth: 80, density: 'roomy', images: true, cutoffHour: 4, guideDismissed: false };
+export interface Settings {
+  receiptWidth: 58 | 80; density: 'compact' | 'roomy'; images: boolean; cutoffHour: number; guideDismissed: boolean;
+  /** Shift-close policy: when true, a pending digital payment blocks closing until it is confirmed or closed. */
+  pendingBlocksClose: boolean;
+}
+export const DEFAULT_SETTINGS: Settings = { receiptWidth: 80, density: 'roomy', images: true, cutoffHour: 4, guideDismissed: false, pendingBlocksClose: false };
+
+/**
+ * Manager approval, checked here in the engine so no screen can skip it. A manager approves as themselves;
+ * anyone else needs the (demo) manager PIN. Roles are still a simulation in this browser-only demo.
+ */
+function requireApproval(ctx: Ctx, managerPin: string | undefined) {
+  if (ctx.actor.role === 'manager') return;
+  if (managerPin !== DEMO_MANAGER_PIN) throw new DomainError('Manager approval needed: the PIN was not accepted.');
+}
 
 const ALL = () => LEDGER_TABLES.map((t) => getDb().table(t));
 
@@ -185,11 +199,13 @@ export async function holdOrder(ctx: Ctx, orderId: string) {
   await db.transaction('rw', [db.orders, db.meta, db.audit], async () => {
     const o = await db.orders.get(orderId);
     if (!o) return;
-    assertEditable(o);
+    // An order waiting for a UPI payment can be put aside so the counter can serve the next customer;
+    // its pending attempt stays exactly as it is.
+    if (o.status !== 'awaiting_payment') assertEditable(o);
     if (liveLines(o).length === 0) throw new DomainError('Nothing to hold yet.');
     await db.orders.put({ ...o, held: true, updatedAt: nowOf(ctx).toISOString() });
     if ((await getActiveOrderId()) === orderId) await metaSet('activeOrderId', null);
-    await audit(ctx, { action: 'order.hold', entity: 'order', entityId: orderId });
+    await audit(ctx, { action: 'order.hold', entity: 'order', entityId: orderId, ...(o.status === 'awaiting_payment' ? { detail: 'Held with a UPI payment still pending' } : {}) });
   });
 }
 
@@ -214,9 +230,10 @@ export async function resumeOrder(ctx: Ctx, orderId: string) {
   });
 }
 
-export async function applyDiscount(ctx: Ctx, orderId: string, d: Omit<Discount, 'approvedAt'>) {
+export async function applyDiscount(ctx: Ctx, orderId: string, d: Omit<Discount, 'approvedAt'>, managerPin?: string) {
   const db = getDb();
   return db.transaction('rw', [db.orders, db.audit], async () => {
+    requireApproval(ctx, managerPin);
     const o = await db.orders.get(orderId);
     if (!o) throw new DomainError('Order not found.');
     assertEditable(o);
@@ -384,12 +401,13 @@ export async function startUpi(ctx: Ctx, input: { orderId: string; opId: string 
     if (!shift) throw new DomainError('Open a shift before taking payment.');
     const at = nowOf(ctx);
     const total = orderTotals(liveLines(o), DEMO_TAX, o.discount).total;
-    const tender: Tender = { id: newId('td'), orderId: o.id, shiftId: shift.id, method: 'upi_sim', amount: total, status: 'pending', createdAt: at.toISOString(), createdBy: ctx.actor.name, opId: input.opId };
+    const providerRef = `SIMQR-${String(await nextSeq('qrSeq')).padStart(6, '0')}`;
+    const tender: Tender = { id: newId('td'), orderId: o.id, shiftId: shift.id, method: 'upi_sim', amount: total, status: 'pending', createdAt: at.toISOString(), createdBy: ctx.actor.name, opId: input.opId, providerRef, checks: 0 };
     await db.tenders.add(tender);
     const withToken = await assignToken(o, at);
     await db.orders.put({ ...withToken, status: 'awaiting_payment', updatedAt: at.toISOString() });
     await recordOp(ctx, 'startUpi', input.opId, { orderId: input.orderId }, tender.id);
-    await audit(ctx, { action: 'tender.upi.pending', entity: 'tender', entityId: tender.id, detail: `Simulated UPI ${formatINR(total)} pending` });
+    await audit(ctx, { action: 'tender.upi.pending', entity: 'tender', entityId: tender.id, detail: `Simulated UPI ${formatINR(total)} pending, ref ${providerRef}` });
     return tender;
   });
 }
@@ -407,10 +425,15 @@ export async function simulateMerchantPayment(ctx: Ctx, input: { tenderId?: stri
     if (input.tenderId) {
       const t = await db.tenders.get(input.tenderId);
       const paid = t ? await db.sales.where('orderId').equals(t.orderId).first() : undefined;
-      if (t && (t.status === 'superseded' || t.status === 'cancelled' || (paid && t.status !== 'confirmed'))) {
+      if (t && paid && t.status !== 'confirmed') {
         await raiseIssue(ctx, {
-          kind: 'possible_duplicate_collection', orderId: t.orderId, tenderId: t.id, merchantRecordId: rec.id, amount: rec.amount, ...(paid ? { saleId: paid.id } : {}),
-          message: `UPI ${formatINR(rec.amount)} (ref ${rec.ref}) arrived after this order was ${paid ? `paid another way (${paid.receiptNo})` : 'cancelled'}. Check the merchant app and refund the customer if they paid twice.`,
+          kind: 'possible_duplicate_collection', orderId: t.orderId, tenderId: t.id, merchantRecordId: rec.id, amount: rec.amount, saleId: paid.id,
+          message: `UPI ${formatINR(rec.amount)} (ref ${rec.ref}) arrived after this order was paid another way (${paid.receiptNo}). Check the merchant app and refund the customer if they paid twice.`,
+        });
+      } else if (t && (t.status === 'superseded' || t.status === 'cancelled' || t.status === 'failed' || t.status === 'expired')) {
+        await raiseIssue(ctx, {
+          kind: 'late_payment', orderId: t.orderId, tenderId: t.id, merchantRecordId: rec.id, amount: rec.amount,
+          message: `UPI ${formatINR(rec.amount)} (ref ${rec.ref}) arrived after this attempt was marked ${t.status}. The order is not paid. Ask the customer, then either take the order to payment again or refund them in the merchant app.`,
         });
       } else if (t && t.status === 'confirmed') {
         await raiseIssue(ctx, {
@@ -445,7 +468,7 @@ export async function confirmUpi(ctx: Ctx, input: { tenderId: string; merchantRe
     const total = orderTotals(liveLines(o), DEMO_TAX, o.discount).total;
     if (total !== t.amount) throw new DomainError('The order changed after this UPI attempt started. Cancel the attempt and start again.');
     const at = nowOf(ctx).toISOString();
-    const confirmed: Tender = { ...t, status: 'confirmed', confirmedAt: at, confirmedBy: ctx.actor.name, merchantRef: rec.ref };
+    const confirmed: Tender = { ...t, status: 'confirmed', confirmedAt: at, confirmedBy: ctx.actor.name, merchantRef: rec.ref, verifiedBy: 'staff_merchant_app' };
     const sale = await finalizeSale(ctx, o, confirmed, input.opId);
     await db.tenders.put({ ...confirmed, saleId: sale.id });
     await db.merchant.put({ ...rec, matchedTenderId: t.id });
@@ -481,10 +504,128 @@ export async function closeUpiAttempt(ctx: Ctx, input: { tenderId: string; reaso
   });
 }
 
+// ---------- simulated payment provider (dynamic QR) ----------
+// Stands in for an order-linked dynamic QR provider. The provider never pushes "pending"; the till has to ask.
+// Each outcome is recorded as a provider event against the attempt's reference. Events are de-duplicated by
+// their provider reference, so a notification delivered twice is applied once.
+
+export type ProviderSimEvent = 'failure' | 'expired' | 'no_answer' | 'duplicate_success';
+
+/** Simulator only: what the provider will say about this attempt the next time the till checks. */
+export async function simulateProviderEvent(ctx: Ctx, input: { tenderId: string; event: ProviderSimEvent }) {
+  const db = getDb();
+  await db.transaction('rw', [db.merchant, db.tenders, db.meta, db.audit], async () => {
+    const t = await db.tenders.get(input.tenderId);
+    if (!t) throw new DomainError('Payment attempt not found.');
+    const at = nowOf(ctx).toISOString();
+    if (input.event === 'no_answer') {
+      await metaSet(`sim.noAnswer:${t.id}`, (await metaGet<number>(`sim.noAnswer:${t.id}`, 0)) + 1);
+    } else if (input.event === 'duplicate_success') {
+      const ref = `SIM${Math.floor(Math.random() * 1e9).toString().padStart(9, '0')}`;
+      for (let i = 0; i < 2; i++) {
+        if (await db.merchant.where('ref').equals(ref).first()) {
+          await audit(ctx, { action: 'simulator.duplicate_notification_ignored', entity: 'tender', entityId: t.id, detail: `Provider sent ${ref} again; already recorded, ignored` });
+          continue;
+        }
+        await db.merchant.add({ id: newId('mr'), ref, amount: t.amount, receivedAt: at, forTenderId: t.id, kind: 'success' });
+      }
+    } else {
+      await db.merchant.add({ id: newId('mr'), ref: `SIM${input.event === 'failure' ? 'F' : 'X'}${Math.floor(Math.random() * 1e9).toString().padStart(9, '0')}`, amount: 0, receivedAt: at, forTenderId: t.id, kind: input.event });
+    }
+    await audit(ctx, { action: `simulator.provider.${input.event}`, entity: 'tender', entityId: t.id, detail: `Simulated provider event for ${t.providerRef ?? t.id}` });
+  });
+}
+
+export interface StatusCheck { result: StatusCheckResult; tender: Tender; sale?: Sale; alreadySaved?: boolean; message: string }
+
+/**
+ * "Check payment status": asks the (simulated) provider about one attempt and acts only on its answer.
+ * Success with the exact amount completes the sale once (provider-verified). Failure or expiry closes the
+ * attempt and unlocks the order. Pending, no answer or no connection keep it pending: nothing is counted
+ * and the cashier is told not to collect again. A wrong amount never completes the sale and is flagged.
+ */
+export async function checkPaymentStatus(ctx: Ctx, input: { tenderId: string; online: boolean; opId: string }): Promise<StatusCheck> {
+  const db = getDb();
+  return db.transaction('rw', [db.orders, db.sales, db.tenders, db.merchant, db.meta, db.audit, db.ops, db.shifts, db.issues], async () => {
+    const t = await db.tenders.get(input.tenderId);
+    if (!t) throw new DomainError('Payment attempt not found.');
+    const at = nowOf(ctx);
+    const time = formatTime(at.toISOString());
+    if (t.status === 'confirmed') {
+      const sale = t.saleId ? await db.sales.get(t.saleId) : await db.sales.where('orderId').equals(t.orderId).first();
+      return { result: 'confirmed', tender: t, ...(sale ? { sale } : {}), alreadySaved: true, message: `Already confirmed${sale ? `: ${sale.receiptNo}` : ''}.` };
+    }
+    if (t.status !== 'pending') throw new DomainError(`This attempt is ${t.status}. Start a new attempt or take cash.`);
+    const note = async (result: StatusCheckResult, detail: string) => {
+      const next: Tender = { ...t, lastCheckAt: at.toISOString(), lastCheckResult: result, checks: (t.checks ?? 0) + 1 };
+      await db.tenders.put(next);
+      await audit(ctx, { action: `tender.check.${result}`, entity: 'tender', entityId: t.id, detail });
+      return next;
+    };
+    if (!input.online) {
+      return { result: 'unreachable', tender: await note('unreachable', 'Provider unreachable: device offline'), message: `Can't reach the payment provider at ${time} (no connection). Still pending. Don't collect again; check when back online or close this attempt.` };
+    }
+    const naKey = `sim.noAnswer:${t.id}`;
+    const noAnswer = await metaGet<number>(naKey, 0);
+    if (noAnswer > 0) {
+      await metaSet(naKey, noAnswer - 1);
+      return { result: 'no_answer', tender: await note('no_answer', 'Provider did not answer'), message: `No answer from the payment provider at ${time}. Payment is still pending. Check again before collecting again.` };
+    }
+    const events = await db.merchant.where('forTenderId').equals(t.id).toArray();
+    const success = events.find((e) => (e.kind ?? 'success') === 'success' && !e.matchedTenderId);
+    const closing = events.find((e) => e.kind === 'failure' || e.kind === 'expired');
+    if (success) {
+      if (success.amount !== t.amount) {
+        const already = await db.issues.where('orderId').equals(t.orderId).filter((i) => i.kind === 'amount_mismatch' && i.tenderId === t.id).first();
+        if (!already) {
+          await raiseIssue(ctx, { kind: 'amount_mismatch', orderId: t.orderId, tenderId: t.id, merchantRecordId: success.id, amount: success.amount,
+            message: `Provider reports ${formatINR(success.amount)} (ref ${success.ref}) for an order of ${formatINR(t.amount)}. No sale was recorded. Collect the difference another way only after a manager checks, or refund it in the merchant app.` });
+        }
+        return { result: 'amount_mismatch', tender: await note('amount_mismatch', `Provider amount ${formatINR(success.amount)} ≠ ${formatINR(t.amount)}`), message: `The provider reports ${formatINR(success.amount)}, but the order is ${formatINR(t.amount)}. Not confirmed. A manager needs to check this before anything else is collected.` };
+      }
+      const payload = { t: t.id, r: success.id };
+      const prior = await priorOp('checkStatus', input.opId, payload);
+      if (prior) { const sale = (await db.sales.get(prior))!; return { result: 'confirmed', tender: (await db.tenders.get(t.id))!, sale, alreadySaved: true, message: `Already confirmed: ${sale.receiptNo}.` }; }
+      const existing = await db.sales.where('orderId').equals(t.orderId).first();
+      if (existing) return { result: 'confirmed', tender: t, sale: existing, alreadySaved: true, message: `This order was already paid: ${existing.receiptNo}.` };
+      const o = await db.orders.get(t.orderId);
+      if (!o) throw new DomainError('Order not found.');
+      if (orderTotals(liveLines(o), DEMO_TAX, o.discount).total !== t.amount) throw new DomainError('The order changed after this UPI attempt started. Cancel the attempt and start again.');
+      const iso = at.toISOString();
+      const confirmed: Tender = { ...t, status: 'confirmed', confirmedAt: iso, confirmedBy: ctx.actor.name, merchantRef: success.ref, verifiedBy: 'provider_status', lastCheckAt: iso, lastCheckResult: 'confirmed', checks: (t.checks ?? 0) + 1 };
+      const sale = await finalizeSale(ctx, o, confirmed, input.opId);
+      await db.tenders.put({ ...confirmed, saleId: sale.id });
+      await db.merchant.put({ ...success, matchedTenderId: t.id });
+      await recordOp(ctx, 'checkStatus', input.opId, payload, sale.id);
+      await audit(ctx, { action: 'sale.complete', entity: 'sale', entityId: sale.id, detail: `${sale.receiptNo} provider-verified UPI ${formatINR(t.amount)} ref ${success.ref} (${t.providerRef ?? ''})` });
+      return { result: 'confirmed', tender: { ...confirmed, saleId: sale.id }, sale, alreadySaved: false, message: `Payment confirmed by the provider at ${time}.` };
+    }
+    if (closing) {
+      const status = closing.kind === 'failure' ? 'failed' : 'expired';
+      const reason = status === 'failed' ? 'Provider reported the payment failed' : 'The QR expired before the customer paid';
+      const closed: Tender = { ...t, status, closedReason: reason, lastCheckAt: at.toISOString(), lastCheckResult: status, checks: (t.checks ?? 0) + 1 };
+      await db.tenders.put(closed);
+      const o = await db.orders.get(t.orderId);
+      if (o && o.status === 'awaiting_payment') await db.orders.put({ ...o, status: o.lines.some((l) => l.sentQty > 0) ? 'sent' : 'draft', updatedAt: at.toISOString() });
+      await audit(ctx, { action: `tender.upi.${status}`, entity: 'tender', entityId: t.id, reason });
+      return { result: status, tender: closed, message: status === 'failed' ? `Payment failed (provider, ${time}). Nothing was collected. Start a new attempt or take cash.` : `The QR expired (${time}). Nothing was collected. Start a new attempt or take cash.` };
+    }
+    return { result: 'pending', tender: await note('pending', 'Provider says pending'), message: `Still pending at ${time}. Payment is still pending. Check status before collecting again.` };
+  });
+}
+
+/** Writes and removes a tiny record to confirm the browser can save again after a storage error. */
+export async function checkStorage() {
+  const db = getDb();
+  await db.meta.put({ key: 'storageCheck', value: new Date().toISOString() });
+  await db.meta.delete('storageCheck');
+}
+
 // ---------- voids and refunds ----------
-export async function voidOrder(ctx: Ctx, input: { orderId: string; reason: string; approvedBy: string; opId: string }) {
+export async function voidOrder(ctx: Ctx, input: { orderId: string; reason: string; approvedBy: string; opId: string; managerPin?: string }) {
   const db = getDb();
   return db.transaction('rw', [db.orders, db.tickets, db.tenders, db.meta, db.audit, db.ops], async () => {
+    requireApproval(ctx, input.managerPin);
     const payload = { o: input.orderId };
     if (await priorOp('void', input.opId, payload)) return;
     const o = await db.orders.get(input.orderId);
@@ -514,9 +655,10 @@ export async function voidOrder(ctx: Ctx, input: { orderId: string; reason: stri
   });
 }
 
-export async function refundSale(ctx: Ctx, input: { saleId: string; reason: string; approvedBy: string; opId: string }): Promise<Refund> {
+export async function refundSale(ctx: Ctx, input: { saleId: string; reason: string; approvedBy: string; opId: string; managerPin?: string }): Promise<Refund> {
   const db = getDb();
   return db.transaction('rw', [db.sales, db.tenders, db.refunds, db.shifts, db.audit, db.ops], async () => {
+    requireApproval(ctx, input.managerPin);
     const payload = { s: input.saleId };
     const prior = await priorOp('refund', input.opId, payload);
     if (prior) return (await db.refunds.get(prior))!;
@@ -622,7 +764,13 @@ export async function closeShift(ctx: Ctx, input: { shiftId: string; countedCash
     const shift = await db.shifts.get(input.shiftId);
     if (!shift) throw new DomainError('Shift not found.');
     if (shift.status === 'closed') return shift; // a second tab or a double-click sees the existing close
+    if (ctx.actor.role !== 'manager') throw new DomainError('Only a manager can close the shift. Switch to the manager role.');
     if (!Number.isSafeInteger(input.countedCash) || input.countedCash < 0) throw new DomainError('Enter the cash you counted.');
+    const policy = await getSettings();
+    const pendingHere = await db.tenders.where('status').equals('pending').filter((t) => t.shiftId === shift.id).toArray();
+    if (policy.pendingBlocksClose && pendingHere.length) {
+      throw new DomainError(`Close is blocked by the outlet's policy: ${pendingHere.length} digital payment${pendingHere.length === 1 ? ' is' : 's are'} still pending (${pendingHere.map((t) => formatINR(t.amount)).join(', ')}). Check the status or close the attempt first.`);
+    }
     const summary = await shiftSummary(shift.id);
     const variance = input.countedCash - summary.expectedCash;
     if (variance !== 0 && input.explanation.trim().length < 4) throw new DomainError('Explain the difference between counted and expected cash before closing.');
@@ -697,10 +845,17 @@ export async function exportAll() {
   return { format: 'counter-demo-backup', version: 1, exportedAt: new Date().toISOString(), demo: true, data };
 }
 
-export async function restoreAll(backup: unknown) {
-  const b = backup as { format?: string; version?: number; data?: Record<string, unknown[]> };
+export interface Backup { format: 'counter-demo-backup'; version: 1; exportedAt: string; demo: true; data: Record<string, unknown[]> }
+/** Validates a parsed backup file without touching the database. */
+export function readBackup(backup: unknown): Backup {
+  const b = backup as Partial<Backup> | null;
   if (b?.format !== 'counter-demo-backup' || b.version !== 1 || !b.data) throw new DomainError('This file is not a Counter Demo backup.');
   for (const t of LEDGER_TABLES) if (!Array.isArray(b.data[t])) throw new DomainError(`Backup is missing the ${t} table.`);
+  return b as Backup;
+}
+
+export async function restoreAll(backup: unknown) {
+  const b = readBackup(backup);
   const db = getDb();
   await db.transaction('rw', ALL(), async () => {
     for (const t of LEDGER_TABLES) {

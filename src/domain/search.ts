@@ -9,7 +9,9 @@ export interface SearchHit {
 }
 
 export const normalize = (s: string) =>
-  s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  // Latin accents are folded (café → cafe); letters, marks and digits of every script are kept, so Devanagari
+  // names and aliases (मसाला चाय) are searchable too.
+  s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 
 const words = (s: string) => normalize(s).split(' ').filter(Boolean);
 const initials = (s: string) => words(s).map((w) => w[0]).join('');

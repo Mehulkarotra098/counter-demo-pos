@@ -38,7 +38,9 @@ export function parseCsv(text: string): string[][] {
 export function csvCell(value: string | number | boolean | null | undefined, userText = false): string {
   if (value === null || value === undefined) return '';
   let s = String(value);
-  if (userText && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // Spreadsheet-safe: text that a spreadsheet could run as a formula gets a leading apostrophe. Plain numbers
+  // (including negative amounts such as -10.00) stay numbers so the export still adds up.
+  if (userText && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

@@ -30,8 +30,7 @@ export const PEOPLE: Record<Role, Actor> = {
   cashier: { role: 'cashier', name: 'Asha (demo cashier)' },
   manager: { role: 'manager', name: 'Rohan (demo manager)' },
 };
-/** Demo-only manager PIN. Roles are a UI simulation in this browser demo; the pilot enforces them on the server. */
-export const DEMO_MANAGER_PIN = '2468';
+export { DEMO_MANAGER_PIN } from '../domain/demo';
 
 const readRole = (): Role => { try { return localStorage.getItem('counter.role') === 'manager' ? 'manager' : 'cashier'; } catch { return 'cashier'; } };
 export const sessionStore = createStore<{ role: Role }>({ role: readRole() });
@@ -65,7 +64,26 @@ export const testHooks = {
   pauseAfterCommit: () => { try { return localStorage.getItem('counter.pauseAfterCommit') === '1'; } catch { return false; } },
 };
 
+const STORAGE_ERRORS = new Set(['QuotaExceededError', 'UnknownError', 'AbortError', 'DatabaseClosedError', 'InvalidStateError', 'OpenFailedError', 'DataError']);
+/** True when the browser's storage itself failed (full, closed, broken), as opposed to a business rule saying no. */
+export function isStorageError(e: unknown) {
+  const err = e as { name?: string; inner?: { name?: string } } | null;
+  return !!err && (STORAGE_ERRORS.has(err.name ?? '') || STORAGE_ERRORS.has(err.inner?.name ?? ''));
+}
+
+/**
+ * Message for a failed action. Storage failures also switch the app into "Needs attention": the header stops
+ * saying "Saved on this device" and payment is blocked until a save succeeds again.
+ */
 export function errorText(e: unknown) {
+  if (isStorageError(e)) {
+    const full = (e as { name?: string; inner?: { name?: string } }).name === 'QuotaExceededError' || (e as { inner?: { name?: string } }).inner?.name === 'QuotaExceededError';
+    const msg = full
+      ? 'This device is out of storage, so the last change was NOT saved. The order on screen is kept. Free up space or export a backup, then choose Check storage.'
+      : 'This device could not save the last change. The order on screen is kept. Choose Check storage to try again.';
+    statusStore.set({ storageError: msg });
+    return msg;
+  }
   if (e instanceof Error) return e.message;
   return 'Something went wrong. Nothing was saved.';
 }

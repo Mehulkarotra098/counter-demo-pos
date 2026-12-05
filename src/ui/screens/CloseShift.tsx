@@ -5,7 +5,7 @@ import { download, shiftCsv, transactionsCsv } from '../../db/exports';
 import * as R from '../../db/repo';
 import { formatBusinessDate, formatDateTime, formatTime } from '../../domain/businessDate';
 import { newId } from '../../domain/ids';
-import { formatINR, parseRupees } from '../../domain/money';
+import { formatINR, formatSignedINR, parseRupees } from '../../domain/money';
 import type { Shift, ShiftSummary } from '../../domain/types';
 import { Icon } from '../components/icons';
 import { errorText, toast, useActor } from '../store';
@@ -46,6 +46,7 @@ function ShiftView({ shift }: { shift: Shift }) {
   const actor = useActor();
   const live = useLiveQuery(() => R.shiftSummary(shift.id), [shift.id]);
   const issues = useLiveQuery(() => R.openIssuesFor(shift.id), [shift.id]);
+  const settings = useLiveQuery(() => R.getSettings(), []);
   const s: ShiftSummary | undefined = shift.close ?? live;
   const [counted, setCounted] = useState('');
   const [why, setWhy] = useState('');
@@ -57,6 +58,8 @@ function ShiftView({ shift }: { shift: Shift }) {
   const countedP = closed ? shift.close!.countedCash : parseRupees(counted);
   const variance = countedP === null ? null : countedP - s.expectedCash;
   const issueCount = issues.stored.length + issues.pending.length + issues.openOrders.length;
+  const pendingHere = issues.pending.filter((t) => t.shiftId === shift.id);
+  const blockedByPolicy = !!settings?.pendingBlocksClose && pendingHere.length > 0;
   const close = async () => {
     if (countedP === null) { setErr('Count the drawer and enter the cash.'); return; }
     if (actor.role !== 'manager') { setErr('Switch to the manager role (top right) to close the shift.'); return; }
@@ -84,7 +87,7 @@ function ShiftView({ shift }: { shift: Shift }) {
             </>}
             <div className="rule" />
             <dt className="big">Variance</dt>
-            <dd><span className={`variance ${variance === null ? '' : variance === 0 ? 'zero' : 'off'}`} aria-live="polite" data-testid="variance">{variance === null ? '—' : `${variance > 0 ? '+' : ''}${formatINR(variance)}`}</span></dd>
+            <dd><span className={`variance ${variance === null ? '' : variance === 0 ? 'zero' : 'off'}`} aria-live="polite" data-testid="variance">{variance === null ? '—' : formatSignedINR(variance)}</span></dd>
           </dl>
           <p id="variance-note" className={`vnote ${variance === null ? '' : variance === 0 ? 'zero' : 'off'}`} style={{ textAlign: 'right', marginTop: 4 }}>
             {variance === null ? 'Count the drawer and type the total.' : variance === 0 ? 'Balanced: the drawer matches the ledger.' : variance < 0 ? `Short by ${formatINR(-variance)}` : `Over by ${formatINR(variance)}`}
@@ -103,7 +106,12 @@ function ShiftView({ shift }: { shift: Shift }) {
               )}
               {issueCount > 0 && <div className="banner warn"><Icon name="alert" size={18} /><span>{issueCount} open {issueCount === 1 ? 'issue' : 'issues'} in Needs follow-up. You can close anyway; they stay on the list.</span></div>}
               {err && <p className="err" role="alert">{err}</p>}
-              <button className="btn primary big wide" disabled={busy || countedP === null || (variance !== 0 && why.trim().length < 4)} data-testid="close-shift">{busy ? 'Closing…' : actor.role === 'manager' ? 'Close shift' : 'Close shift (manager only)'}</button>
+              {blockedByPolicy && (
+                <div className="banner bad" role="status" data-testid="close-blocked"><Icon name="alert" size={18} />
+                  <span>Close is blocked by the outlet's policy: {pendingHere.length} digital payment{pendingHere.length === 1 ? ' is' : 's are'} still pending ({pendingHere.map((t) => formatINR(t.amount)).join(', ')}). Open the order, check its status or close the attempt. The figures above won't change.</span></div>
+              )}
+              {!blockedByPolicy && pendingHere.length > 0 && <p className="hint" data-testid="close-policy">Policy: pending payments don't block close. They stay outside the totals and carry over in Needs follow-up.</p>}
+              <button className="btn primary big wide" disabled={busy || countedP === null || (variance !== 0 && why.trim().length < 4) || blockedByPolicy} data-testid="close-shift">{busy ? 'Closing…' : actor.role === 'manager' ? 'Close shift' : 'Close shift (manager only)'}</button>
               {actor.role !== 'manager' && <p className="hint">Switch to the manager role at the top right to close the shift.</p>}
             </form>
           )}
@@ -151,13 +159,18 @@ function ShiftView({ shift }: { shift: Shift }) {
   );
 }
 
+const ISSUE_LABEL: Record<string, string> = {
+  possible_duplicate_collection: 'Possible double payment', upi_superseded: 'Check UPI', unmatched_merchant_record: 'Unmatched UPI',
+  amount_mismatch: 'Amount mismatch', late_payment: 'Late UPI',
+};
+
 function StoredIssue({ id, kind, message, orderId }: { id: string; kind: string; message: string; orderId?: string | undefined }) {
   const actor = useActor();
   const [note, setNote] = useState('');
   const [open, setOpen] = useState(false);
   return (
     <div className="issue" data-testid={`issue-${kind}`}>
-      <span className={`pill ${kind === 'possible_duplicate_collection' ? 'bad' : 'warn'}`}>{kind === 'possible_duplicate_collection' ? 'Possible double payment' : kind === 'upi_superseded' ? 'Check UPI' : 'Unmatched UPI'}</span>
+      <span className={`pill ${kind === 'possible_duplicate_collection' || kind === 'amount_mismatch' ? 'bad' : 'warn'}`}>{ISSUE_LABEL[kind] ?? 'Check'}</span>
       <span>{message}
         {open && (
           <form style={{ display: 'flex', gap: 6, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); R.resolveIssue({ actor }, id, note).then(() => toast('Marked resolved.')).catch((er) => toast(errorText(er), 'bad')); }}>

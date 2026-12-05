@@ -1,0 +1,7 @@
+﻿utc_time,ist_time,type,receipt,token,amount,subtotal_or_tendered,discount_or_change,tax,reference,operator,approval_or_reason,items
+2026-12-05T08:04:58.040Z,2026-12-05 13:34:58,sale,R1-000001,1,430.50,410.00,0.00,20.50,,Asha (demo cashier),,2x Chai; 1x Cold Coffee; 1x Paneer Sandwich
+2026-12-05T08:04:58.040Z,2026-12-05 13:34:58,tender_cash_confirmed,R1-000001,,430.50,430.50,0.00,,,Asha (demo cashier),,
+2026-12-05T08:04:58.972Z,2026-12-05 13:34:58,tender_upi_sim_confirmed,R1-000002,,105.00,,,,SIM788320988,Asha (demo cashier),,
+2026-12-05T08:04:59.166Z,2026-12-05 13:34:59,sale,R1-000002,2,105.00,100.00,0.00,5.00,,Asha (demo cashier),,1x Chai; 1x Masala Chaas
+2026-12-05T08:04:59.854Z,2026-12-05 13:34:59,refund_cash,R1-000001,,-430.50,,,,,Asha (demo cashier),Customer changed mind (test) (approved by Rohan (demo manager)),
+2026-12-05T08:05:00.436Z,2026-12-05 13:35:00,tender_upi_sim_pending,,,210.00,,,,,Asha (demo cashier),,

@@ -1,0 +1,26 @@
+﻿Field,Value
+DEMO EXPORT,Synthetic data from Counter Demo. Not a real business record.
+Shift ID,sh_eed38079-c649-4d65-945e-eeabd8730bcb
+Business date,2026-12-05
+Opened (IST),2026-12-05 13:34:56
+Opened by,Asha (demo cashier)
+Closed (IST),2026-12-05 13:35:02
+Closed by,Rohan (demo manager)
+Opening float,1000.00
+Sales count,2
+Gross sales,510.00
+Discounts,0.00
+Synthetic tax,25.50
+Sales total,535.50
+Cash sales,430.50
+UPI confirmed (simulated),105.00
+Refunds count,1
+Cash refunds,430.50
+Net sales,105.00
+Expected cash,1000.00
+Counted cash,990.00
+Variance,-10.00
+Variance explanation,"₹10 short, recounted twice"
+Voids,0
+Pending UPI (not counted),1 / 210.00
+Open issues at close,1

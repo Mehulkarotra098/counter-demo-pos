@@ -1,3 +1,3 @@
 ﻿utc_time,ist_time,type,receipt,token,amount,subtotal_or_tendered,discount_or_change,tax,reference,operator,approval_or_reason,items
-2026-12-05T07:07:32.293Z,2026-12-05 12:37:32,sale,R1-000001,1,430.50,410.00,0.00,20.50,,Asha (demo cashier),,2x Chai; 1x Cold Coffee; 1x Paneer Sandwich
-2026-12-05T07:07:32.293Z,2026-12-05 12:37:32,tender_cash_confirmed,R1-000001,,430.50,500.00,69.50,,,Asha (demo cashier),,
+2026-12-05T08:01:35.214Z,2026-12-05 13:31:35,sale,R1-000001,1,430.50,410.00,0.00,20.50,,Asha (demo cashier),,2x Chai; 1x Cold Coffee; 1x Paneer Sandwich
+2026-12-05T08:01:35.214Z,2026-12-05 13:31:35,tender_cash_confirmed,R1-000001,,430.50,500.00,69.50,,,Asha (demo cashier),,

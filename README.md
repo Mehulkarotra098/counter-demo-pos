@@ -4,7 +4,7 @@ An original point-of-sale demo for Indian cafés and quick-service counters. It 
 
 - **Register:** search by name, alias or initials, item options and notes, takeaway or dine-in, hold, discount
 - **Kitchen queue:** one KOT per station, linked additions, cancellations and voids, updating live in a second tab
-- **Payment:** cash with change due, or simulated UPI that is never counted while pending
+- **Payment:** cash with change due, or simulated UPI that is never counted while pending. **Check payment status** asks the (simulated) provider again; success, pending, no answer, failure, expiry, late and duplicate notifications are all handled
 - **Receipts:** 58 / 80 mm previews, duplicate reprints
 - **Orders:** void with an audit trail, linked cash refunds, recovery of the last sale
 - **Shift close:** expected vs counted cash, variance with a required explanation, every open issue linked to its order, CSV exports
@@ -21,7 +21,7 @@ It runs entirely in the browser, keeps working offline after the first load, and
 |---|---|
 | **What this is** | A working single-register demo with **synthetic data**. Every number on screen comes from a saved local ledger. |
 | **What this is not** | It is not ready for real sales. There is no backend, no real payment provider, no fiscal invoice, and no tested printer. Roles and the manager PIN are UI only. Tax is a labelled **synthetic 5%**. |
-| **Checks** | 30/30 unit and ledger tests, 48/48 browser checks on the production build, strict type check passing. See [`docs/verification.md`](docs/verification.md). |
+| **Checks** | `npm run verify`: 46/46 unit and ledger tests, 21/21 contrast pairs, 82/82 browser checks on the production build, strict type check. QA matrix Q01–Q15: see [`docs/qa-report.md`](docs/qa-report.md). |
 | **Scope** | **One outlet, one billing register (`R1`), one browser profile.** The kitchen screen is a second tab or window in the same browser profile. Multi-register and multi-device need the pilot backend described in [`docs/architecture.md`](docs/architecture.md). |
 | **Deployment** | None. It runs locally. Public hosting, paid services, live billing and real accounts are separate decisions for the founder. |
 
@@ -49,7 +49,8 @@ To rerun from a fresh checkout and prove it still works:
 git clone <your copy> counter-demo && cd counter-demo   # or unzip the source archive
 npm ci
 npx playwright install chromium    # once, for the browser checks
-npm run verify       # type check → 30 unit tests → production build → 48 browser checks
+npm run verify       # type check → 46 unit tests → contrast → production build → 82 browser checks
+npm run build && QA_LABEL=final node scripts/qa.mjs   # audit QA matrix Q01–Q15 → docs/qa/final
 npm run shots        # optional: re-capture the screenshots in docs/screens (2x, from the running build)
 ```
 
@@ -100,12 +101,16 @@ Keyboard: `/` search · `↑ ↓` move · `Enter` add · `Shift+Enter` options a
 
 Direct screenshots of the running build are in [`docs/screens/`](docs/screens): the register with the sample order at laptop (1366×768) and tablet (1024×768) sizes, the options drawer, cash checkout, the saved receipt, simulated UPI pending, a long bill, the phone order sheet, 150% and 200% browser zoom, kitchen, orders and shift close. The earlier 3D showcase was dropped in the UI redesign in favour of these flat screenshots.
 
-Design system: warm-white canvas `#F7F6F2`, white surfaces, an ink rail `#151F33`, cobalt `#254AE4` only for selection, focus and the next action (Review payment is the only filled cobalt button in the bill), and saffron `#FFC857` only in the original flat food illustrations (`src/ui/components/art.tsx`). Instrument Sans is bundled locally; the ₹ sign comes from the system font because Instrument Sans has no ₹ glyph.
+Design system: warm-white canvas `#F7F6F2`, white surfaces, an ink rail `#151F33`, cobalt `#254AE4` only for selection, focus and the next action (Review payment is the only filled cobalt button in the bill), and saffron `#FFC857` only in the original flat food illustrations (`src/ui/components/art.tsx`). Instrument Sans is bundled locally; Noto Sans Devanagari (also bundled) supplies the ₹ sign and Hindi item names. Logo files and sizes: [`docs/assets.md`](docs/assets.md).
 
 ![Register with the sample order](docs/screens/laptop-03-register-sample-order.png)
 
 ## Docs
 
+- [`docs/qa-report.md`](docs/qa-report.md): audit QA matrix, baseline vs final, fixes, blockers, timings
+- [`docs/founder-qa.md`](docs/founder-qa.md): the eight founder questions answered with proof and release status
+- [`docs/operating-notes.md`](docs/operating-notes.md): device, offline, UPI pending, storage failure and recovery steps
+- [`docs/assets.md`](docs/assets.md): logo and icon manifest
 - [`docs/benchmark.md`](docs/benchmark.md): sourced comparison with incumbent POS products, plus a side-by-side test script to run with a real café
 - [`docs/architecture.md`](docs/architecture.md): diagrams marked as implemented demo vs designed pilot, money and tax rules, ledger invariants, offline design
 - [`docs/roadmap.md`](docs/roadmap.md): phases, live-use gates, founder checklist, draft invitation, pilot offer
@@ -115,7 +120,7 @@ Design system: warm-white canvas `#F7F6F2`, white surfaces, an ink rail `#151F33
 ## Project layout
 
 ```
-src/domain   pure logic (money, tax, orders, kitchen deltas, search, CSV), unit tested
+src/domain   "Sovereign Engine" core with src/db/repo.ts: pure logic (money, tax, orders, kitchen deltas, search, CSV), unit tested
 src/db       Dexie schema and transactional operations (repo.ts), seed, exports
 src/ui       React screens (register, kitchen, orders, close, menu, settings), icons and illustrations
 src/test     Vitest unit and ledger tests

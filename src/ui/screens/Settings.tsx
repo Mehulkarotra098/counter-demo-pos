@@ -13,6 +13,7 @@ export function SettingsScreen() {
   const [estimate, setEstimate] = useState<{ usage?: number; quota?: number } | null>(null);
   const [exportedAt, setExportedAt] = useState<string | null>(() => { try { return localStorage.getItem('counter.lastExport'); } catch { return null; } });
   const [reset, setReset] = useState<null | 'clean' | 'example'>(null);
+  const [restore, setRestore] = useState<null | { name: string; backup: R.Backup }>(null);
   useEffect(() => { navigator.storage?.estimate?.().then(setEstimate).catch(() => setEstimate(null)); }, []);
   if (!settings) return <div className="page" aria-busy="true" />;
   const save = (p: Partial<R.Settings>) => R.saveSettings(p).catch((e) => toast(errorText(e), 'bad'));
@@ -68,15 +69,22 @@ export function SettingsScreen() {
               <button className="btn" onClick={persist} data-testid="persist">Ask the browser to keep this data</button>
               <button className="btn" onClick={exportBackup} data-testid="export-backup">Export backup (JSON)</button>
               <label className="btn">Restore a backup
-                <input type="file" accept="application/json,.json" className="sr" onChange={async (e) => {
+                <input type="file" accept="application/json,.json" className="sr" data-testid="restore-file" onChange={async (e) => {
                   const f = e.target.files?.[0]; e.target.value = '';
                   if (!f) return;
-                  if (!confirm('Restoring replaces everything on this device with the backup. Continue?')) return;
-                  try { await R.restoreAll(JSON.parse(await f.text())); toast('Backup restored.'); location.hash = '#/register'; } catch (er) { toast(errorText(er), 'bad'); }
+                  try { setRestore({ name: f.name, backup: R.readBackup(JSON.parse(await f.text())) }); } catch (er) { toast(errorText(er) || 'That file is not a Counter Demo backup.', 'bad'); }
                 }} />
               </label>
             </div>
             {status.needRefresh && <div className="banner warn">A new version is ready. <button className="btn" onClick={() => status.updateSW?.(true)}>Reload when quiet</button></div>}
+          </section>
+          <section className="card stack">
+            <h2 className="sec-title">Shift close policy</h2>
+            <label className="choice check" style={{ justifyContent: 'flex-start' }}>
+              <input type="checkbox" checked={settings.pendingBlocksClose} onChange={(e) => save({ pendingBlocksClose: e.target.checked })} data-testid="policy-pending-blocks" style={{ width: 20, height: 20 }} />
+              <span>Block closing the shift while a digital payment is pending</span>
+            </label>
+            <p className="hint">Off: a pending payment stays outside the totals and carries over in Needs follow-up. On: the manager must check or close it first. Either way the figures are the same.</p>
           </section>
           <section className="card stack">
             <h2 className="sec-title">Demo data</h2>
@@ -90,7 +98,28 @@ export function SettingsScreen() {
         </div>
       </div>
       {reset && <ResetDialog mode={reset} onExport={exportBackup} exported={!!exportedAt} onClose={() => setReset(null)} />}
+      {restore && <RestoreDialog file={restore.name} backup={restore.backup} onExport={exportBackup} onClose={() => setRestore(null)} />}
     </div>
+  );
+}
+
+/** Shows what a backup holds before anything on this device is replaced. */
+function RestoreDialog({ file, backup, onExport, onClose }: { file: string; backup: R.Backup; onExport: () => Promise<void>; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const n = (t: string) => backup.data[t]?.length ?? 0;
+  const go = async () => {
+    setBusy(true);
+    try { await R.restoreAll(backup); toast('Backup restored.'); location.hash = '#/register'; onClose(); }
+    catch (e) { toast(errorText(e), 'bad'); setBusy(false); }
+  };
+  return (
+    <Dialog title="Restore this backup?" description={`${file} · exported ${formatDateTime(backup.exportedAt)}`} onClose={onClose} footer={<>
+      <button type="button" className="btn" onClick={onClose}>Cancel</button>
+      <button type="button" className="btn danger-solid" disabled={busy} onClick={go} data-testid="restore-confirm">{busy ? 'Restoring…' : 'Replace data on this device'}</button>
+    </>}>
+      <dl className="kv"><dt>Orders</dt><dd>{n('orders')}</dd><dt>Sales</dt><dd>{n('sales')}</dd><dt>Refunds</dt><dd>{n('refunds')}</dd><dt>Shifts</dt><dd>{n('shifts')}</dd><dt>Menu items</dt><dd>{n('menu')}</dd></dl>
+      <div className="banner warn"><span>Everything on this device is replaced by the backup. Export a backup of the current data first if you may need it.</span><button type="button" className="btn sm" onClick={() => void onExport()}>Export current data</button></div>
+    </Dialog>
   );
 }
 

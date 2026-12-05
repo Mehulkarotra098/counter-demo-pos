@@ -22,7 +22,12 @@ export function ItemDrawer({ item, line, narrow, onAdd, onClose }: {
   const [busy, setBusy] = useState(false);
   const radios = useRef<(HTMLButtonElement | null)[]>([]);
   const variant = item.variants.find((v) => v.id === variantId);
-  const unit = (variant?.price ?? item.price) + item.modifiers.filter((m) => mods.includes(m.id)).reduce((a, m) => a + m.price, 0);
+  // Same pricing rule as the engine: an edited line keeps its price unless its size or add-ons change.
+  const sameOptions = !!line && variantId === line.variantId && [...mods].sort().join() === line.modifiers.map((m) => m.id).sort().join();
+  const todayUnit = (variant?.price ?? item.price) + item.modifiers.filter((m) => mods.includes(m.id)).reduce((a, m) => a + m.price, 0);
+  const keptUnit = line ? line.unitPrice + line.modifiers.reduce((a, m) => a + m.price, 0) : todayUnit;
+  const unit = sameOptions ? keptUnit : todayUnit;
+  const priceMoved = !!line && (variant?.price ?? item.price) !== line.unitPrice;
   const picked = [sized ? variant?.name : null, ...item.modifiers.filter((m) => mods.includes(m.id)).map((m) => m.name), note ? `“${note}”` : null].filter(Boolean);
   const submit = async () => {
     if (busy) return;
@@ -52,6 +57,11 @@ export function ItemDrawer({ item, line, narrow, onAdd, onClose }: {
         </div>
       </div>}>
       <form className="stack" style={{ gap: 16 }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        {priceMoved && (
+          <p className="banner info" data-testid="price-rule">
+            <Icon name="info" size={18} /><span>This line keeps {formatPrice(line!.unitPrice)}, the price when it was added. Changing the size or add-ons uses today's price.</span>
+          </p>
+        )}
         {item.variants.length > 0 && (
           <fieldset>
             <legend>Size {sized && <span className="req">Required</span>}</legend>

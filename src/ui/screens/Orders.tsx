@@ -178,11 +178,11 @@ function OrderDetail({ order, status }: { order: Order; status: Filter }) {
       {refunding && sale && (
         <ApprovalDialog title={`Refund ${sale.receiptNo}`} danger description={`Full cash refund of ${formatINR(sale.totals.total)} from the drawer of the shift that is open now. The original sale stays as it is.`}
           confirmLabel={`Refund ${formatINR(sale.totals.total)}`} onClose={() => setRefunding(false)}
-          onConfirm={async (reason, approvedBy) => { await R.refundSale(ctx, { saleId: sale.id, reason, approvedBy, opId: newId('op') }); toast('Refund recorded.'); }} />
+          onConfirm={async (reason, approvedBy, managerPin) => { await R.refundSale(ctx, { saleId: sale.id, reason, approvedBy, opId: newId('op'), ...(managerPin ? { managerPin } : {}) }); toast('Refund recorded.'); }} />
       )}
       {voiding && (
         <ApprovalDialog title="Void this order" danger description="The order stays on record as voided. If the kitchen has it, they get a VOID ticket." confirmLabel="Void order" onClose={() => setVoiding(false)}
-          onConfirm={async (reason, approvedBy) => { await R.voidOrder(ctx, { orderId: order.id, reason, approvedBy, opId: newId('op') }); toast('Order voided.'); }} />
+          onConfirm={async (reason, approvedBy, managerPin) => { await R.voidOrder(ctx, { orderId: order.id, reason, approvedBy, opId: newId('op'), ...(managerPin ? { managerPin } : {}) }); toast('Order voided.'); }} />
       )}
     </div>
   );

@@ -1,0 +1,69 @@
+{
+  "label": "final-q03",
+  "ranAt": "2026-12-05T08:06:25.264Z",
+  "commit": "7c52243+uncommitted changes",
+  "browser": "Chromium (Playwright 1.63.0)",
+  "node": "v22.23.4",
+  "summary": {
+    "PASS": 7
+  },
+  "metrics": {},
+  "results": [
+    {
+      "id": "Q03.1",
+      "q": "Q03",
+      "name": "aliases, initials and partial words: cc, ps, kaapi, jamun, \"masala ch\"; pizza has no match",
+      "status": "PASS",
+      "detail": "{\"cc\":\"Cold Coffee\",\"ps\":\"Paneer Sandwich\",\"kaapi\":\"Filter Coffee\",\"jamun\":\"Gulab Jamun (2 pcs)\",\"masala ch\":\"Masala Chai\"}",
+      "ms": 615
+    },
+    {
+      "id": "Q03.2",
+      "q": "Q03",
+      "name": "sold-out item stays visible as \"Sold out\" and Enter adds nothing",
+      "status": "PASS",
+      "detail": "",
+      "ms": 302
+    },
+    {
+      "id": "Q03.3",
+      "q": "Q03",
+      "name": "same item with different options makes separate lines; identical adds merge",
+      "status": "PASS",
+      "detail": "Chai lines 2, first line qty 2",
+      "ms": 487
+    },
+    {
+      "id": "Q03.4",
+      "q": "Q03",
+      "name": "quantities stay in range: minus to zero removes an unsent line, drawer quantity cannot go below 1",
+      "status": "PASS",
+      "detail": "Chai lines after removing the option line 1, drawer minus disabled at 1 true",
+      "ms": 366
+    },
+    {
+      "id": "Q03.5",
+      "q": "Q03",
+      "name": "required choice: Cold Coffee opens the drawer with a size selected and the price shown",
+      "status": "PASS",
+      "detail": "Regular₹160 · Add item₹160.00",
+      "ms": 230
+    },
+    {
+      "id": "Q03.6",
+      "q": "Q03",
+      "name": "hold a dine-in order with a note, reload, resume: lines, note, mode and table come back",
+      "status": "PASS",
+      "detail": "lines 2→2, note true, Table T2 · New, table field T2",
+      "ms": 999
+    },
+    {
+      "id": "Q03.7",
+      "q": "Q03",
+      "name": "search, quantity controls and Review payment reachable at 1366×768, 1024×768, 768×1024 and 390×844",
+      "status": "PASS",
+      "detail": "1366×768 ok, 1024×768 ok, 768×1024 ok, 390×844 ok",
+      "ms": 6656
+    }
+  ]
+}

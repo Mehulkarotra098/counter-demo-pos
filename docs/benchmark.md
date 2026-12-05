@@ -1,317 +1,425 @@
-# Counter Demo — competitive benchmark and field research kit
+# Counter Demo: benchmark evidence and task scripts
 
-**Status:** research date 5 December 2026. Public web pages only (no demos, trials, sign-ups or contact with vendors). Vendor statements describe advertised capabilities; reviews are individual experiences; hands-on timings are untested.
+**Purpose.** Record what Petpooja POSS, Restroworks and Paytm for Business / Paytm Payments say publicly, turn each into a testable product change for Counter Demo, and give one script to measure all products under the same conditions.
 
-**Benchmark set:** Petpooja POSS (direct incumbent for Indian cafés/QSRs), Restroworks (formerly POSist, chain benchmark), Gofrugal restaurant POS / ServeEasy (second small-business benchmark). This is a set chosen for fit, not a market-share ranking.
+**Scope of this pass.** Public pages only, all accessed 5 December 2026. No sign-ins, forms, quotes, demos, trials or contact with vendors. Nothing here is a measured comparison.
 
-**How to read the labels**
+## Evidence rules
 
-- **verified on page** — the linked page said this when fetched on 5 Dec 2026. It is still the vendor's or reviewer's claim, not something we tested.
-- **unverified** — the page did not say it, failed to show it (for example, prices or plan ticks rendered only as images), or two pages disagree.
-- **untested** — needs hands-on timing or an authorised demo/trial.
-
----
-
-## 1. Evidence matrix
-
-Region for every row: India-facing pages (`.com` sites, ₹ shown where any currency appears). Device: "web page" means the observation came from a page, not from using the product.
-
-| # | Date checked | Product | Tier / plan | Region | Device | Workflow | Observation | Link | Evidence type | Status |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 2026-12-05 | Petpooja POSS | Not stated | India | Web page | Multi-terminal billing | "Create multiple billing terminals for a single outlet at no additional price." Also "Generate KOT from one terminal and print the bill from another." | [pp-qsr] | Vendor page | Verified on page |
-| 2 | 2026-12-05 | Petpooja POSS | Not stated | India | Web page | Kitchen routing | "print separate KOTs for your food and beverage stations"; image alt text mentions "department-wise printers and order routing". | [pp-qsr] | Vendor page | Verified on page |
-| 3 | 2026-12-05 | Petpooja POSS | Core / Growth / Scale | India | Web page | Kitchen display | "Kitchen display system" listed in the **Add-ons** section of the plans table (with Captain ordering app, Token Management, QR ordering and others). No add-on prices shown. | [pp-plans] | Pricing page | Verified on page (prices unverified) |
-| 4 | 2026-12-05 | Petpooja POSS | Core / Growth / Scale | India | Web page | Pricing | Plan names Core, Growth ("Popular"), Scale; monthly/annual toggle but **no figures** in the page text. "Local pricing may vary based on your region & currency. Contact us for accurate, localized rates." Per-plan ticks are images and could not be read. | [pp-plans] | Pricing page | Prices unverified |
-| 5 | 2026-12-05 | Petpooja POSS | All plans | India | Web page | Hardware | "works smoothly with iOS, Windows, and Android laptops, computers, tablets and phones." Printers: "WiFi, LAN, USB, Dot-matrix, Laser, Label, A4 size, A5 size, Bluetooth." | [pp-plans] | Pricing page | Verified on page |
-| 6 | 2026-12-05 | Petpooja POSS | All plans | India | Web page | Onboarding / migration | "We will make sure your POS migration is quick"; team helps migrate CRM data and re-install aggregator setup. No onboarding fee stated either way. | [pp-plans] | Pricing page | Fee unverified |
-| 7 | 2026-12-05 | Petpooja POSS (cloud) | Not stated | India | Web page | Offline billing | Billing page: "Works offline, cloud-based software"; FAQ says it "works perfectly well, even in offline mode." What happens to KOTs and multi-terminal sync offline is not described. | [pp-billing] | Vendor page | Claim verified; behaviour untested |
-| 8 | 2026-12-05 | Petpooja Offline POS | Separate product | India | Shop computer (server) | Offline billing / KOT | Data stored on a shop computer: "We install the Bridge Server on your computer." Bills, KOTs, dine-in/takeaway and day-end reports work locally; FAQ: "keeps billing for up to 5 days" without internet; syncs back automatically on reconnection. "a fresh setup, not an upgrade." | [pp-offline] | Vendor page | Verified on page |
-| 9 | 2026-12-05 | Petpooja Offline POS | Separate product | India | Shop computer (server) | Pricing / hardware | "We provide customized pricing" (no figures). Server spec for up to 25 outlets: Intel i5 (8th Gen+), 8 GB RAM, 1 TB SSD; 25–50 outlets: i7/Ultra, 16 GB+, 1 TB+ SSD. OS not stated. KDS sold as an add-on here too. | [pp-offline] | Vendor page | Verified on page (price unverified) |
-| 10 | 2026-12-05 | Petpooja POSS | Not stated | India | Web page | Menu search / shortcodes | Vendor glossary: POSS "lets you assign item-wise shortcodes as you prefer for faster billing, and offers a keyboard or touchscreen view." Recommends 2–3 character codes, e.g. "MT for masala tea". Page is undated and does **not** describe search matching (name, partial word or initials). | [pp-shortcut] | Vendor support/blog | Shortcodes verified on page; initials search unverified |
-| 11 | 2026-12-05 | Petpooja POSS | Not stated | India | Not stated | Menu search | Capterra reviewer (6 Aug 2024): "search by first letter of two words not available." Only search comment among the visible reviews. | [pp-reviews] | Review | Verified on page (old, single review) |
-| 12 | 2026-12-05 | Petpooja POSS | Not stated | India | Not stated | Staff usability / onboarding / support | 4.6 from 37 reviews. Director (3 Sep 2025): staff "not technically that much sound can easily handle the software"; Manager (3 Sep 2025): "onboarding support from the team was excellent". Owner (10 May 2024, 1.0 rating): "Poor service and careless staff behaviour." Cloud-kitchen co-founder (24 Sep 2021): marking food ready "take[s] time as we need to click multiple options." | [pp-reviews] | Review | Verified on page |
-| 13 | 2026-12-05 | Restroworks POS | Not stated | Global page | Android / iOS | Offline billing / KOT | FAQ: "Offline mode lets your team keep billing, taking orders, and printing KOTs through the outage"; transactions "sync to the cloud automatically, with no manual re-entry." | [rw-pos] | Vendor page | Verified on page |
-| 14 | 2026-12-05 | Restroworks POS | Not stated | Global page | Android / iOS | Order entry / search | "Fast search, item images, and color cues that help staff punch the right item without hunting." Claims "2x-3x faster order processing" and "99.99% order accuracy" (vendor figures, method not given). | [rw-pos] | Vendor page | Claim verified on page; speed untested |
-| 15 | 2026-12-05 | Restroworks POS | Not stated | Global page | Web page | KDS / reporting / hardware | KDS is a separate product in a "Kitchen Suite"; whether included or extra is not stated. "200+ reports", "Export · schedule daily". Shift close / cash reconciliation not stated. Runs "on Android and iOS devices and works with your existing touchscreen terminals, receipt printers, and cash drawers." Fastest go-live "within 48 hours". | [rw-pos] | Vendor page | Verified on page (KDS inclusion unverified) |
-| 16 | 2026-12-05 | Restroworks | All | Global page | Web page | Pricing | No prices, plans or currency. "Your number comes from the modules you switch on, how many locations you run, and how much of your hardware we can reuse." "Restroworks is hardware-agnostic." "No long contracts." Quote via form or 15-minute call. | [rw-plans] | Pricing page | Prices unverified (quote only) |
-| 17 | 2026-12-05 | Restroworks | Not stated | Not stated | Not stated | Reporting | 4.9 from 718 reviews. Reviews visible today mostly **praise** reports (4 Nov 2026: "Most accurate and updated reports module"; CSV/Excel export). One reviewer (4 Sep 2026) has to combine several reports for financial reporting. The brief's "reporting harder to interpret" summary was **not found** on the page today. | [rw-reviews] | Review | Verified on page; brief's earlier summary unverified |
-| 18 | 2026-12-05 | Restroworks | Not stated | Not stated | Not stated | Offline / multi-terminal / printing | Reviewers: billing depends on an IoT server device and should continue when it is off (2 Sep 2026); real-time sync between terminals needs an IoT box (29 Oct 2026); if the main POS is down "printing stops" and the app must be reloaded on another POS (27 May 2026); printers sometimes stop at rush hour, fixed by support (4 Nov 2026). | [rw-reviews] | Review | Verified on page |
-| 19 | 2026-12-05 | Restroworks | Not stated | Not stated | Not stated | Bill numbering / KDS | Reviewers (25 and 28 Jun 2026): bill numbering does not match standards; each terminal starts from 1. Combo items: parent item does not show on KDS because routing uses child items (4 Sep 2026). High licensing cost limits adding terminals (13 Nov 2026). | [rw-reviews] | Review | Verified on page |
-| 20 | 2026-12-05 | Gofrugal restaurant cloud POS | Not stated | India | Web page | Offline / KDS / stock | "GoBill works offline, too"; cloud POS has "offline billing capabilities". "integrated kitchen display system (KDS)". Recipe management, bill of materials, stock, wastage. Shift close / cash reconciliation and supported devices not stated in body text. | [gf-pos] | Vendor page | Verified on page |
-| 21 | 2026-12-05 | Gofrugal | Cash register / Starter / Standard / Professional; restaurant Basic / Elite; Enterprise | India | Web page | Pricing | Page shows "our pricing page is currently undergoing maintenance"; every price cell shows only "₹$" with no amount. Prices stated to be GST-inclusive for India installations. "Pay for 10 months and use for a year!" (restaurant pricing page). Yearly subscription and one-time licence + annual renewal models mentioned. | [gf-plans], [gf-rest-pricing] | Pricing page | Prices unverified (not displayed) |
-| 22 | 2026-12-05 | Gofrugal | Basic / Elite and other editions | India | Web page | Onboarding | Basic and Elite: "On-boarding services extra" (no amount). Other editions include service time, e.g. Cash register 30 mins, Starter 4 hours, Standard 6 hours, Professional 9 hours. Paid phone support optional; extra training coupons sold separately. | [gf-plans], [gf-rest-pricing] | Pricing page | Verified on page (amounts unverified) |
-| 23 | 2026-12-05 | Gofrugal | Restaurant editions | India | Web page | KDS add-on status | Restaurant pricing page text lists "Kitchen Display System (KDS)" among add-ons; product page calls it "integrated". Which edition includes it could not be read (ticks are icons). Feature page lists "Offline billing", "kitchen order tracker (KOT)", "Tender Management", "Credit sales & Settlement". | [gf-rest-pricing], [gf-features] | Pricing page / vendor page | Unverified (pages disagree) |
-| 24 | 2026-12-05 | Gofrugal POS (all industries) | Not stated | India | Not stated | Support / setup | 4.4 from 199 reviews, Customer Service 4.0. Mostly retail/wholesale reviewers. Restaurant reviewer (17 May 2017): setup "as swift as possible" but KOT printing was a paid extra and paid training cost about 30% of software price. Retail reviewers (2021–2024) report slow support and missing training. Food & beverages reviewer (6 May 2026): "better to buy from good partners than directly". | [gf-reviews] | Review | Verified on page (mostly not restaurant-specific) |
-| 25 | 2026-12-05 | Petpooja POSS | All four listed editions | Not stated | Web page | Third-party pricing listing | Capterra pricing page: every edition "Price: Custom Quote", "Billing: Per Year", "Free trial: Not available". | [pp-capterra-pricing] | Third-party listing | Verified on page |
+- Every claim carries exactly one label:
+  - **Public documentation**: the linked page said this when accessed. It is still the vendor's claim, not something we tested.
+  - **Direct observation**: we used the product ourselves under the recorded conditions. There are no competitor rows with this label yet.
+  - **Untested**: we lack access, or the public page does not cover it.
+  - **Hypothesis**: something we expect but have not measured.
+- **N/A**: the product does not address this dimension (for example, Paytm does not do kitchen tickets).
+- Compare only equivalent conditions: same fixture, order mode, hardware class, network scenario and practice time. Keep simulator timings separate from real-provider or real-hardware timings.
+- Quotes: at most one per source, under 15 words. Everything else is paraphrased.
+- Absent means absent: if a claim from the brief was not on the page we fetched, the register says so.
 
 ---
 
-## 2. What this changes for Counter Demo
+## 1. Evidence register
 
-- **No published prices for any of the three on 5 Dec 2026.** Petpooja and Restroworks are quote-only; Gofrugal's pricing page was "undergoing maintenance" with blank price cells. A first-year total-cost comparison is **not possible from public pages** — it needs real quotes for the same setup. Our advantage to test is simply showing one clear pilot quote on one page (register + kitchen queue included, onboarding stated, hardware listed separately).
-- **Search: build initials and aliases, and treat aliases as shortcodes.** Petpooja now documents user-assigned item shortcodes ("MT for masala tea"), so a typed short code is parity, not a differentiator. Initials-of-multiple-words search is still **unverified** (only evidence is a 2024 review saying it was missing). Build: favourites, aliases (`cc` → cold coffee) that rank first on exact match, partial words, initials (`ps` → paneer sandwich) with **no manual setup**, and full keyboard navigation. Time new staff with and without set-up codes.
-- **Include the on-device kitchen queue in the base demo.** Petpooja lists KDS under add-ons (cloud and offline products); Gofrugal's pages disagree on whether KDS is integrated or an add-on; Restroworks sells it as a separate Kitchen Suite product with no inclusion stated. "Kitchen queue included" is a clear message to test with owners — but confirm actual quotes before claiming competitors charge more.
-- **Single shift-close view still worth building, but reframe the reason.** The brief's "Restroworks reporting harder to interpret" summary was not found today; current reviews mostly praise its reports, with one reviewer combining several reports for finance. None of the three vendor pages describes a shift close with expected cash, counted cash and variance. Build one view: opening float, expected cash, counted cash, variance with reason, net sales, tender totals (confirmed vs pending UPI separated), refunds, and unresolved issues. Test it as "faster for a single-site owner", not "competitor is confusing".
-- **"Saved" vs "print requested", with safe retry.** Restroworks reviewers report printing stopping when the main POS goes down and printers stalling at rush hour; Gofrugal and Petpooja reviewers mention print problems and paid KOT printing (older). Show the sale as saved independently of the print, mark print as "print requested" (never "printed" from a browser dialog), and offer a reprint marked DUPLICATE.
-- **Offline is table stakes; how it is delivered differs.** All three advertise offline billing. Petpooja's dedicated offline product needs a shop server (i5/8 GB/1 TB SSD) and a fresh install; Restroworks reviewers mention an IoT box for terminal sync. Our demo's honest scope: one register, local browser storage, no server box. Say this plainly.
-- **Bill numbering per register is a known pain point.** A Restroworks reviewer says each terminal restarts at 1. Keep visible kitchen tokens separate from the fiscal invoice series and keep the single-register scope until numbering is designed and approved.
-- **Transparent pilot quote.** Gofrugal's "On-boarding services extra" and reviewer comments on paid training (2017) and expensive support (2021) suggest owners meet extra costs after purchase. Our pilot offer should list software, onboarding hours, support hours and hardware on one page with nothing "on request".
+Hardware means the hardware the claim is about. We did not use any hardware for these rows. "Not stated" means the page does not say.
+
+### Petpooja POSS
+
+| # | Product | Plan | Country | Source | Accessed | Hardware | Workflow | Claim | Label |
+|---|---|---|---|---|---|---|---|---|---|
+| P1 | Petpooja POSS (cloud) | Not stated | India | [pp-billing] | 5 Dec 2026 | Not stated | Offline billing | Billing page says the software "works perfectly well, even in offline mode." It does not say how KOTs, sync or multiple terminals behave offline. | Public documentation |
+| P2 | Petpooja POSS | Not stated | India | [pp-billing] | 5 Dec 2026 | Station printers | KOT routing | Assign a printer to each station and send KOTs to it. Also says orders, KOT and bill take three clicks (no method or timing given). | Public documentation |
+| P3 | Petpooja POSS | Not stated | India | [pp-billing] | 5 Dec 2026 | Billing counter | Payment | Says a dynamic QR code for payments can be added at the billing counter. Petpooja Pay appears only as an add-on link, with no details. Pending or failed payment handling is not described. | Public documentation |
+| P4 | Petpooja POSS | Not stated | India | [pp-billing] | 5 Dec 2026 | Any hardware (feature label) | Coverage gaps | KDS appears only as an add-on link (Kitchen display service). Item modifiers, item search, menu import and shift close or cash reconciliation are **not on this page**. | Public documentation |
+| P5 | Petpooja POSS | Not stated | India | [pp-qsr] | 5 Dec 2026 | Not stated | Modifiers | QSR page says combos, group offers, variations and add-ons can be managed. | Public documentation |
+| P6 | Petpooja POSS | Not stated | India | [pp-qsr] | 5 Dec 2026 | Multiple terminals | Multi-terminal billing and KOT | "Create multiple billing terminals for a single outlet at no additional price." KOT can be generated on one terminal and the bill printed on another. Separate KOTs for food and beverage stations. | Public documentation |
+| P7 | Petpooja POSS | Not stated | India | [pp-qsr] | 5 Dec 2026 | Not stated | KDS, coverage gaps | Says KDS can be used to simplify kitchen order management, without saying which plan includes it. KOT edits or amendments, item search, menu import, shift close and payments are **not on this page**. | Public documentation |
+| P8 | Petpooja POSS | Basic, Core, Growth (marked popular), Scale | India | [pp-pricing] | 5 Dec 2026 | Not stated | Pricing | Four plan names and a monthly/annual toggle. **No price figures in the page text.** Per-plan feature cells are images and could not be read. "Local pricing may vary based on your region & currency." | Public documentation |
+| P9 | Petpooja POSS | Add-on (plan not readable) | India | [pp-pricing] | 5 Dec 2026 | Not stated | Kitchen display | Kitchen display system is listed in the add-ons section (with Captain ordering app, Token Management, QR ordering and others). No price or plan inclusion in the text. | Public documentation |
+| P10 | Petpooja POSS | All (FAQ) | India | [pp-pricing] | 5 Dec 2026 | iOS, Windows, Android laptops, computers, tablets, phones; WiFi, LAN, USB, Bluetooth, dot-matrix, laser, label, A4/A5 printers | Hardware | Device and printer support as listed. | Public documentation |
+| P11 | Petpooja POSS | All (FAQ) | India | [pp-pricing] | 5 Dec 2026 | Not stated | Migration | Team helps migrate CRM data from a previous POS and re-install aggregator setup. No onboarding fee stated either way. Menu file import is not described. | Public documentation |
+| P12 | Petpooja Offline POS (separate product) | Not stated | India | [pp-offline] | 5 Dec 2026 | Shop computer running a Bridge Server | Offline billing and sync | Data is stored on a computer in the shop. FAQ says it "keeps billing for up to 5 days" without internet, then syncs back automatically. | Public documentation |
+| P13 | Petpooja Offline POS | Custom quote | India | [pp-offline] | 5 Dec 2026 | Shop computer | Setup and pricing | Described as a fresh setup, not an upgrade. Pricing is customised per outlet via a quote form. No figures. | Public documentation |
+| P14 | Petpooja Offline POS | Custom quote | India | [pp-offline] | 5 Dec 2026 | Up to 25 outlets: Intel i5 8th Gen+, 8 GB RAM, 1 TB SSD. 25 to 50 outlets: i7/Ultra, 16 GB+, 1 TB+ SSD. | Hardware | Server specification as listed. Operating system not stated. | Public documentation |
+| P15 | Petpooja Offline POS | Add-on | India | [pp-offline] | 5 Dec 2026 | Shop computer | KDS and day-end | KDS add-on shows live orders to kitchen staff on the local system. Bills, KOTs and day-end summaries are stored locally. Counted cash or variance is not described. | Public documentation |
+| P16 | Petpooja POSS | Not stated | India | [pp-shortcut] | 5 Dec 2026 | Keyboard or touchscreen view | Item search | Glossary page (undated) says billers can assign item-wise shortcodes, e.g. "MT for masala tea". It does **not** describe search by name, partial word or initials. | Public documentation |
+
+### Restroworks
+
+| # | Product | Plan | Country | Source | Accessed | Hardware | Workflow | Claim | Label |
+|---|---|---|---|---|---|---|---|---|---|
+| R1 | Restroworks POS | Not stated | Not stated (global site) | [rw-pos] | 5 Dec 2026 | Android and iOS devices | Offline operation | FAQ: staff can "keep billing, taking orders, and printing KOTs through the outage"; transactions sync to the cloud automatically. Offline time limit and conflict handling not described. | Public documentation |
+| R2 | Restroworks POS | Not stated | Not stated | [rw-pos] | 5 Dec 2026 | Not stated | Order entry | Claims fast search, item images and colour cues, and 2x to 3x faster order processing. No test method or baseline given. How search matches items is not described. | Public documentation |
+| R3 | Restroworks POS | Not stated | Not stated | [rw-pos] | 5 Dec 2026 | Kitchen display (Kitchen Suite) | Kitchen | Orders routed to the right station with modifiers and instructions; prep timers and order-aging alerts. Whether KDS is included or extra is not stated. Amendments after send are not described. | Public documentation |
+| R4 | Restroworks POS | Not stated | Not stated | [rw-pos] | 5 Dec 2026 | Not stated | Menu control | Menu and price changes pushed to every outlet and channel from one console; multi-brand, multi-region dashboard. Menu file import is not described. | Public documentation |
+| R5 | Restroworks POS | Not stated | Not stated | [rw-pos] | 5 Dec 2026 | Existing cash drawers | Shift close | Shift close, counted cash, variance and day-end process are **not described**. Cash is listed only as a payment method. | Public documentation |
+| R6 | Restroworks POS | Not stated | Not stated | [rw-pos] | 5 Dec 2026 | Existing touchscreen terminals, receipt printers, cash drawers; mPOS, kiosks, customer displays | Hardware and payments | Hardware, OS and payment-provider agnostic. Payment methods listed: wallets, QR, contactless and EMV cards, gift vouchers, cash; split bills. Pending-payment handling not described. | Public documentation |
+| R7 | Restroworks POS | Not stated | Not stated | [rw-pos] | 5 Dec 2026 | Not stated | Reports and go-live | 200+ reports and scheduled exports. FAQ: fastest go-live within 48 hours. | Public documentation |
+| R8 | Restroworks | Quote only | Not stated | [rw-pricing] | 5 Dec 2026 | Reuses existing hardware where possible | Pricing | **No plan names, prices or currency published.** Quote depends on "the modules you switch on, how many locations you run" and hardware reuse. Get a Quote form, demo booking, 15-minute intro call. Footer says no long contracts. | Public documentation |
+
+### Paytm for Business / Paytm Payments
+
+| # | Product | Plan | Country | Source | Accessed | Hardware | Workflow | Claim | Label |
+|---|---|---|---|---|---|---|---|---|---|
+| Y1 | Paytm Dynamic QR | Not stated | India | [paytm-qr] | 5 Dec 2026 | Any POS terminal (claimed); consumer-facing screen, printed invoice or a DQR display device | Create QR | Cashier "creates an order with the bill amount in the POS system", then a QR is generated for that transaction. Customer pays with Paytm or any UPI app. | Public documentation |
+| Y2 | Paytm Dynamic QR | Not stated | India | [paytm-qr] | 5 Dec 2026 | POS terminal | Reconciliation | Claims easy reconciliation with an order and payment overview on the POS terminal. How confirmation reaches the POS is not described. No fees or MDR on this page (links to a separate pricing page, not fetched). Merchant prerequisites and eligibility are **not listed**; page claims instant activation. | Public documentation |
+| Y3 | Paytm Payments Dynamic QR API | Not stated | India | [paytm-dev] | 5 Dec 2026 | Merchant backend plus POS | Create QR | Merchant backend calls Create QR Code API; POS ID is mandatory. Order ID is the unique transaction reference used later to check status. Amount is sent with currency INR, and the payer cannot change it when scanning. | Public documentation |
+| Y4 | Paytm Payments Dynamic QR API | Not stated | India | [paytm-dev] | 5 Dec 2026 | Merchant server | Server notification | Server-to-server (S2S) response is sent only when the transaction reaches a terminal state (success or fail). Callback URL is configured with Paytm. So a pending payment produces no S2S message. | Public documentation |
+| Y5 | Paytm Payments Dynamic QR API | Not stated | India | [paytm-dev] | 5 Dec 2026 | Merchant server | Status check and polling | Status should be verified through the Transaction Status API before closing the bill. Polling is an option: a table lists 8 queries at 15, 25, 30, 35, 40, 45, 50 and 55 seconds after the transaction; the text also says 8 times per minute. **The two do not match.** | Public documentation |
+| Y6 | Paytm Payments Dynamic QR API | Not stated | India | [paytm-dev] | 5 Dec 2026 | POS | Cashier recheck | For payments completed more than 1 minute after QR generation, there should be a "check status tender on the POS to help the cashier". | Public documentation |
+| Y7 | Paytm Payments Dynamic QR API | Not stated | India | [paytm-dev] | 5 Dec 2026 | Merchant server | Unknown status and refunds | Checklist: if the customer was debited but the bill shows Unknown, refund through the Paytm Dashboard or Refund API. Failed refunds can be retried; pending refunds should not be. QR expiry is **not mentioned**. | Public documentation |
+| Y8 | Paytm Payments Transaction Status API (v3) | Not stated | India | [paytm-status] | 5 Dec 2026 | Merchant server | Status request | `POST /v3/order/status` (staging URL shown). Body needs `mid` and `orderId`; head needs a `signature`. Response includes `orderId`, `txnId`, `bankTxnId`, `txnAmount`, `paymentMode`, `refundAmt`, `txnDate` and `resultInfo`. | Public documentation |
+| Y9 | Paytm Payments Transaction Status API (v3) | Not stated | India | [paytm-status] | 5 Dec 2026 | Merchant server | Status values | `resultStatus` values: `TXN_SUCCESS` (code 01), `PENDING` (400 "Transaction status not confirmed yet."; 402 payment incomplete, being confirmed with bank), `TXN_FAILURE` (227, 235, 267, 295, 334, 335, 401, 501, 810, 820, 843), `NO_RECORD_FOUND` (331). | Public documentation |
+| Y10 | Paytm Payments Transaction Status API (v3) | Not stated | India | [paytm-status] | 5 Dec 2026 | Merchant server | When to call | The status API page gives **no guidance** on when to call it, polling intervals, or what to do with `PENDING`. That guidance is only on the Dynamic QR guide (Y5, Y6). | Public documentation |
+
+### Brief claims checked against these pages
+
+| Brief claim | Result |
+|---|---|
+| Petpooja advertises billing, modifiers, offline billing and KOTs | Confirmed across [pp-billing] and [pp-qsr]. Modifiers appear on the QSR page, not the billing page. |
+| Petpooja plan page places KDS in add-ons | Confirmed (P9). |
+| Petpooja Offline POS is a fresh setup with a custom quote | Confirmed (P13). |
+| Restroworks advertises offline order-taking, bills and KOT printing with later sync | Confirmed (R1). |
+| Restroworks markets centralized menus and multi-outlet controls | Confirmed (R4). |
+| Restroworks publishes a quote-based pricing flow | Confirmed (R8). |
+| Paytm offers order-linked Dynamic QR and merchant payment visibility | Confirmed as a claim (Y1, Y2, Y3). |
+| Paytm developer guide describes server notifications and status checks, including a cashier status action for delayed transactions | Confirmed (Y4, Y5, Y6). |
+| Paytm merchant hardware and QR products have their own capabilities and prerequisites | **Not confirmed on the fetched pages.** The Dynamic QR page lists no prerequisites. Hardware product pages were not in the brief's source list and were not fetched. |
 
 ---
 
-## 3. Side-by-side benchmark script
+## 2. What each benchmark suggests for Counter Demo
 
-Use this script unchanged for each product you are **authorised** to use (own trial, vendor-run demo with permission, or a venue's live system with the owner's consent). Never time a vendor's product using credentials you were not given.
+Every item below is a **Hypothesis** until measured with the scripts in section 4. Measured values go in "This build: baseline and final".
 
-### 3.1 Fixed setup (record once per session)
+### Petpooja POSS: fast first shift for a small café
+
+What the public pages show: broad billing coverage (offline claim, station KOTs, modifiers, multi-terminal at no extra charge), KDS as an add-on, user-assigned shortcodes for speed, and quote-based or unreadable pricing.
+
+| ID | Opportunity | Product change | Measure | Label |
+|---|---|---|---|---|
+| H-P1 | Shortcodes need someone to set them up. Search that works without setup may help a new cashier on day one. | Search by name, alias (`cc` for Cold Coffee), partial word and initials (`ps` for Paneer Sandwich), with exact alias matches ranked first and full keyboard navigation. | Script (a): time to find each item, wrong-item adds, help requests. | Hypothesis |
+| H-P2 | Repeat items dominate café orders. | A favourites strip on the register. | Script (a): taps or keys per order with and without favourites. | Hypothesis |
+| H-P3 | Migration help is offered by the vendor team (P11), but a self-serve file import is not described publicly. | 30-item CSV import with row-level errors, fix in place, atomic commit. | Script (b): rows corrected, time to a clean import, help requests. | Hypothesis |
+| H-P4 | KDS is an add-on on the plan page (P9). | Local kitchen queue included in the demo, plus a plain setup summary of what the register, kitchen and printer need. | Script (a): KOT accuracy. Cost template: compare only with published prices or comparable quotes. | Hypothesis |
+
+### Restroworks: resilient operations and owner controls
+
+What the public pages show: strong offline and kitchen claims, centralized multi-outlet menus, 200+ reports, and no public description of a shift close with counted cash and variance (R5).
+
+| ID | Opportunity | Product change | Measure | Label |
+|---|---|---|---|---|
+| H-R1 | A single-outlet owner needs one answer at close, not 200 reports. | One shift-close view: float, expected cash, counted cash, signed variance, refunds, confirmed totals by tender, and open exceptions. | Script (c): time to explain the −₹10.00 shortfall and find the pending ₹210.00. Target under 2 minutes. | Hypothesis |
+| H-R2 | Exceptions are only useful if they lead back to the cause. | Every exception links to its original order, tender or print job. | Script (c): clicks from exception to original order. | Hypothesis |
+| H-R3 | Offline is advertised by all; the trust question is whether anything was lost or doubled. | Show "Saved on this device", "Waiting to sync", "Synced" or "Needs attention" on the register; recovery actions beside the affected order. | Script (a) offline variant: lost and duplicate sales after reconnect (target zero). | Hypothesis |
+
+### Paytm for Business / Paytm Payments: payment acceptance and reconciliation
+
+Counter Demo has **no Paytm integration** and no merchant access. Everything below shapes the simulator and a future adapter. Paytm stays an integration candidate, subject to merchant access and sandbox testing.
+
+**Order-linked dynamic QR.** Paytm ties each QR to an order ID and a fixed INR amount that the payer cannot change (Y1, Y3). Change: each payment attempt has its own stable reference (the future `orderId`), the exact amount in paise, and belongs to one restaurant order. *Hypothesis.*
+
+**Server notification plus status check.** The S2S callback arrives only at a terminal state (Y4). A payment that stays pending sends nothing, so the POS must ask. The guide recommends verifying through the Transaction Status API before closing the bill and a cashier-facing status check for late payments (Y5, Y6). Its polling schedule is internally inconsistent (Y5), so any production schedule must be confirmed with Paytm. Change: a **Check payment status** action beside the order, a visible "last checked" time, and automatic rechecks in the simulator. *Hypothesis.*
+
+**Statuses the status API documents** (Y9, and nothing more): `TXN_SUCCESS`, `PENDING`, `TXN_FAILURE`, `NO_RECORD_FOUND`. The Dynamic QR guide also mentions an Unknown bill status (Y7). Neither page mentions QR expiry, so Counter Demo's "Expired" state is a simulator state, not a Paytm state.
+
+Proposed mapping for a future adapter (*Hypothesis*, untested against a sandbox):
+
+| Paytm `resultStatus` | Counter Demo tender state | Condition |
+|---|---|---|
+| `TXN_SUCCESS` | Confirmed | Only if `orderId`, `mid` and `txnAmount` match the attempt exactly. Otherwise Needs attention. |
+| `PENDING` (400, 402) | Pending | Keep actionable; no second collection. |
+| `TXN_FAILURE` | Failed | Cashier may start a new attempt. |
+| `NO_RECORD_FOUND` (331) | Pending, flagged | Do not treat as failed; recheck before any new collection. |
+
+**Reconciliation implications** (*Hypothesis*, to be verified by script (d)):
+
+| Rule | Why |
+|---|---|
+| Show the reference, exact amount, latest verified state and last checked time beside the order. | The cashier must act on verified state, not a displayed QR or a customer's screenshot. |
+| Keep one actionable attempt per unsettled tender; block a second collection while one is pending. | A pending attempt can still succeed (Y4, Y9). |
+| If an approved fallback (for example cash) is used and the first attempt later succeeds, keep both records and flag a possible duplicate collection. Do not create a second sale. | The guide's refund path for debited-but-unknown payments (Y7) shows this case happens. |
+| Pending amounts stay outside confirmed totals and appear in shift exceptions. | Matches the shift fixture: ₹210.00 pending is not a sale yet. |
+| Refunds link to the original order and change confirmed tender totals only when the refund succeeds. | The guide treats pending refunds as not-yet-done (Y7). |
+| A production adapter needs server-held keys, signature checks, and status verification against order, merchant, amount and currency. | Required by the request format (Y8) and the brief. Out of scope for this demo. |
+
+---
+
+## 3. Comparison matrix
+
+Competitor cells: what the public source says, with its label and register row. No competitor cell is a measured result.
+
+| Dimension | Petpooja POSS | Restroworks | Paytm for Business / Payments | Counter Demo |
+|---|---|---|---|---|
+| First bill on an open register | Claims orders, KOT and bill in three clicks (P2). Timing: Untested. | Claims 2x to 3x faster order processing, no method (R2). Timing: Untested. | N/A (payments only) | See 'This build' section |
+| Alias / initials search | User-assigned shortcodes (P16), Public documentation. Name, partial-word and initials search: Untested. | Fast search claimed (R2), Public documentation. Matching method: Untested. | N/A | See 'This build' section |
+| Favourites | Not on fetched pages. Untested. | Not on fetched pages. Untested. | N/A | See 'This build' section |
+| Menu import with row-level corrections | Vendor-assisted migration (P11), Public documentation. File import and row errors: Untested. | Central menu push (R4), Public documentation. File import: Untested. | N/A | See 'This build' section |
+| KOT and amendments | Station KOTs, KOT on one terminal and bill on another (P2, P6), Public documentation. Amendments: Untested. | KOT printing incl. offline, station routing with modifiers (R1, R3), Public documentation. Amendments: Untested. | N/A | See 'This build' section |
+| Offline billing | Cloud POS offline claim (P1); separate Offline POS with shop server, up to 5 days (P12). Public documentation. | Billing, orders and KOT printing offline, auto sync (R1). Public documentation. | N/A for billing. Dynamic QR offline behaviour not described: Untested. | See 'This build' section |
+| Kitchen display | Listed as add-on; plan inclusion and price not readable (P9). Public documentation. | Station routing, prep timers, aging alerts; inclusion not stated (R3). Public documentation. | N/A | See 'This build' section |
+| Shift close: variance and exceptions | Day-end summaries on Offline POS (P15). Counted cash and variance: Untested. | Not described (R5). Untested. | Payment-side reconciliation overview claimed (Y2), Public documentation. Cash variance: N/A. | See 'This build' section |
+| Payment pending / recheck | Dynamic QR at counter (P3). Pending handling: Untested. | QR and wallets listed (R6). Pending handling: Untested. | `PENDING` status and a cashier status-check action documented (Y6, Y9). Public documentation. Behaviour: Untested. | See 'This build' section |
+| Late payment after fallback | Untested. | Untested. | Refund path for debited-but-Unknown bills (Y7), Public documentation. Duplicate flagging: Untested. | See 'This build' section |
+| Published pricing | Plan names only, no figures in text; Offline POS custom quote (P8, P13). Public documentation. | No prices; quote flow (R8). Public documentation. | Dynamic QR page states no fees; separate pricing page not fetched. Untested. | See 'This build' section |
+
+---
+
+## 4. Task scripts
+
+Use the same fixture for every product. Run only products you are authorised to use (own trial, vendor-run demo with permission, or a venue's live system with the owner's consent). Never use credentials you were not given. Never use real money.
+
+### 4.1 Setup to keep equal (record once per session)
 
 | Item | Value to record |
 |---|---|
-| Date, time, tester name/initials | |
-| Machine | Same laptop for all products: model, OS, screen size, resolution (target 1366 × 768). Tablet run: model, OS, 1024 × 768 or nearest. |
-| Browser / app | Name and version. For installed apps, app version. |
-| Network | Same Wi-Fi or hotspot; note download/upload speed from a speed test before starting. How internet is cut: Wi-Fi off on the device (preferred) or router unplugged. |
-| Printer | Same thermal printer model and width (58 mm or 80 mm) and connection (USB/LAN/Bluetooth), or "none — print dialog only". |
-| Menu file | The demo's sample CSV at `public/sample-menu.csv` (30 items). Use the same file for every product; convert only the column headers if a product needs its own template, and record how long that conversion took. |
-| Product tier / plan | Exact plan, add-ons switched on, and how access was obtained. |
-| Participant | Role (owner / new cashier / experienced cashier), prior POS experience, minutes of onboarding given (target: 5). |
-| Recording | Screen recording on (with consent) plus a stopwatch. |
+| Date, time, tester initials | |
+| Fixture | The fixture in each script below, unchanged. If a product rounds (e.g. to ₹431), record the rule; do not change the fixture. |
+| Order mode | Takeaway for every script. |
+| Hardware class | Same laptop for all products: model, OS, screen size and resolution (target 1366 × 768). Tablet run: model, OS, 1024 × 768 or nearest. Printer model, width (58/80 mm) and connection, or "none, print dialog only". |
+| Browser / app | Name and version. |
+| Network | Same Wi-Fi or hotspot; speed test before starting. For offline runs, cut by turning Wi-Fi off on the device. |
+| Practice time | Equal for every product: none for first-use runs, then 5 minutes of familiarisation for practised runs. |
+| Product plan | Exact plan, add-ons on, and how access was obtained. |
+| Participant | Role (owner / new cashier / experienced cashier), prior POS experience. |
+| Mode | Simulator, provider sandbox or real provider. Report each separately. |
+| Recording | Screen recording (with consent) and a stopwatch. |
 
-### 3.2 Canonical takeaway fixture (use in every job)
+### 4.2 What to record in every run
+
+| Measure | How |
+|---|---|
+| Completion | Completed / completed with help / not completed. |
+| Elapsed time | Seconds, from the defined start to the defined end. |
+| Mistakes | Wrong item, quantity, modifier, note, total or status; caught before payment or not. |
+| Retries | Repeated actions to recover from a mistake or a failed step. |
+| Assistance | Each time the participant asks or looks to the observer. |
+| Recovery time | From a failure appearing to the cashier being able to continue. |
+| On-screen text | Exact wording shown at each failure or pending state. |
+
+**Rotation.** For human tests, rotate product order so each product is first equally often (for three products: ABC, BCA, CAB). Report the median per script; report p90 only with enough runs to mean something. Small samples guide iteration, not marketing.
+
+### 4.3 Script (a): first bill
 
 | Line | Item | Qty | Price | Modifier / note | Line total |
 |---|---|---|---|---|---|
-| 1 | Chai | 2 | ₹30 | — | ₹60.00 |
-| 2 | Cold coffee | 1 | ₹160 | Modifier: "Less ice" (no charge) | ₹160.00 |
-| 3 | Paneer sandwich | 1 | ₹190 | Note: "Cut in half" | ₹190.00 |
+| 1 | Chai | 2 | ₹30 | none | ₹60.00 |
+| 2 | Cold Coffee | 1 | ₹160 | Modifier "Less ice" (free) | ₹160.00 |
+| 3 | Paneer Sandwich | 1 | ₹190 | Note "Cut in half" | ₹190.00 |
 | | **Subtotal** | | | | **₹410.00** |
-| | Synthetic tax 5% (fixture only, not a real GST rate decision) | | | | ₹20.50 |
-| | **Total** | | | | **₹430.50** |
+| | Synthetic tax 5% (fixture only, not a GST decision) | | | | ₹20.50 |
+| | **Amount due** | | | | **₹430.50** |
 | | Cash tendered | | | | ₹500.00 |
 | | **Change** | | | | **₹69.50** |
 
-If a product rounds the total (for example to ₹431), record the rounding rule it applied; do not change the fixture.
+- **Start:** register open, empty cart, order read aloud from a card.
+- **Steps:** choose takeaway, add the three lines, send KOT, take ₹500 cash, give change.
+- **End:** saved receipt visible with ₹430.50 and ₹69.50 change.
+- **Variants:** touch only; keyboard only (where supported); offline (Wi-Fi off before payment, reload, reconnect; count lost and duplicate sales); amendment (after KOT, add 1 Chai and cancel the sandwich; check what the kitchen sees).
+- **Applies to:** Counter Demo, Petpooja, Restroworks. Paytm: N/A.
 
-**Size modifier for Job 2:** use cold coffee "Regular" (the ₹160 price). If the product needs a variant for size, set Regular = ₹160 and Large = ₹190 during Job 1.
+| Measure | Counter Demo | Petpooja | Restroworks |
+|---|---|---|---|
+| Completed unassisted (first use) | See 'This build' section | Untested | Untested |
+| Elapsed time, touch / keyboard | See 'This build' section | Untested | Untested |
+| Mistakes / retries / help requests | See 'This build' section | Untested | Untested |
+| Search method used (name / alias / initials / code / favourite) | See 'This build' section | Untested | Untested |
+| Totals exact (₹430.50, ₹69.50) | See 'This build' section | Untested | Untested |
+| KOT correct, incl. note and modifier | See 'This build' section | Untested | Untested |
+| Amendment visible to kitchen as a change | See 'This build' section | Untested | Untested |
+| Offline: lost / duplicate sales after reconnect | See 'This build' section | Untested | Untested |
 
-### 3.3 What to record in every job
+### 4.4 Script (b): 30-item menu import with deliberate errors
 
-- **Elapsed time** (stopwatch, seconds) from the defined start to the defined end.
-- **Errors**: wrong item, wrong quantity, missing modifier/note, wrong total — and whether they were caught before payment.
-- **Taps / keystrokes**: count from the screen recording.
-- **Help requests**: each time the participant asks or looks to the observer.
-- **Lost or duplicated bills/tickets**: compare order history and kitchen output with what was intended.
-- **Recovery time**: from the failure appearing to the cashier being able to continue.
-- **What the cashier sees**: write down the exact on-screen message or state.
+Build the file from rows 1 to 30 of `src/data/sample-menu.csv` (Chai to Misal Pav). Keep its header. Apply these edits:
 
-### Job 1 — First setup from a 30-item menu file
+| Row | Item | Edit | Expected result |
+|---|---|---|---|
+| 4 | Filter Coffee | Price `6O` (letter O) | Row error: invalid price |
+| 10 | Iced Lemon Tea | Rename to `Chai` | Row error: duplicate name |
+| 12 | Mango Lassi | Price `-130` | Row error: negative price |
+| 16 | Veg Grilled Sandwich | Category blank | Row error: missing category |
+| 22 | Samosa (2 pcs) | Name `Samosa, 2 pcs` without quotes | Row error: wrong column count |
+| 25 | Paneer Tikka Roll | Modifier `Extra cheese:abc` | Row error: invalid modifier price |
+| 21 | Vada Pav | Name `वड़ा पाव` | Control: imports with characters intact |
+| 23 | Veg Puff | Name `"Veg Puff, Jain"` (quoted) | Control: imports with the comma intact |
 
-- **Start:** logged in to an empty outlet (or fresh demo) with the CSV open on the desktop.
-- **Steps:** 1) Find the menu import. 2) Import `public/sample-menu.csv` (convert headers if required). 3) Fix any rejected rows. 4) Add the cold coffee size variant and "Less ice" modifier if not imported. 5) Set synthetic 5% tax. 6) Ring the fixture order and produce the first receipt (print or preview).
-- **End:** first receipt for the fixture visible or printed with the correct total.
-- **Also record:** corrections needed, whether vendor help was required (and how long it took to arrive), all costs quoted for this step.
+Expected: 6 rows rejected with row-level messages, 24 accepted; after fixing in place, 30 items imported, nothing half-applied. Second file: same content with header `nam` instead of `name` (expected: whole-file rejection with a clear header message). If a product needs its own template, convert headers only and record the conversion time.
 
-| Measure | Counter Demo | Petpooja | Restroworks | Gofrugal |
+- **Start:** empty outlet or fresh demo, file on the desktop.
+- **End:** 30 correct items on the register.
+- **Applies to:** Counter Demo, Petpooja, Restroworks. Paytm: N/A.
+
+| Measure | Counter Demo | Petpooja | Restroworks |
+|---|---|---|---|
+| Errors reported per row (of 6) | See 'This build' section | Untested | Untested |
+| Controls intact (of 2) | See 'This build' section | Untested | Untested |
+| Header error message clear (Y/N) | See 'This build' section | Untested | Untested |
+| Time to clean import | See 'This build' section | Untested | Untested |
+| Vendor help needed (Y/N, minutes) | See 'This build' section | Untested | Untested |
+
+### 4.5 Script (c): owner shift close
+
+| Event | Amount |
+|---|---|
+| Opening float | ₹1,000.00 |
+| Cash sale (script (a) fixture) | ₹430.50 |
+| Refund of that cash sale, same shift | −₹430.50 |
+| Simulated UPI order, confirmed | ₹105.00 |
+| Different digital payment, left pending | ₹210.00 |
+| Counted cash | ₹990.00 |
+| **Expected cash** | **₹1,000.00** |
+| **Variance** | **−₹10.00** |
+| **Net confirmed sales** | **₹105.00** |
+| Pending ₹210.00 | Exceptions only, outside confirmed totals |
+
+- **Start:** owner told "close the shift and explain any differences".
+- **End:** owner states the −₹10.00 variance, names the pending ₹210.00 payment and what to do next, and closes (or is correctly blocked if pending-blocks-close is configured).
+- **Applies to:** Counter Demo, Petpooja, Restroworks. Paytm: N/A (cash variance), though Paytm's order overview may help find the pending payment.
+
+| Measure | Counter Demo | Petpooja | Restroworks |
+|---|---|---|---|
+| Time to explain shortfall and find pending payment | See 'This build' section | Untested | Untested |
+| Screens or reports opened | See 'This build' section | Untested | Untested |
+| Expected, counted and variance shown together (Y/N) | See 'This build' section | Untested | Untested |
+| Refund linked to original sale (Y/N) | See 'This build' section | Untested | Untested |
+| Pending kept out of confirmed totals (Y/N) | See 'This build' section | Untested | Untested |
+| Export reconciles to ledger (Y/N, format) | See 'This build' section | Untested | Untested |
+
+### 4.6 Script (d): payment flow
+
+Run in a fresh shift so it does not change script (c) totals.
+
+1. **Create:** start a ₹105.00 UPI order; record time to show the QR or tender screen.
+2. **Confirm:** confirm the payment; record time until the order shows confirmed.
+3. **Recheck pending:** start a ₹210.00 UPI order and leave it pending; use the product's status check; record the state shown and whether a second collection is possible.
+4. **Find the record:** from a clean register, find the ₹210.00 attempt by reference or order; record time.
+5. **Late confirmation after fallback:** with the ₹210.00 still pending, take an approved cash fallback; then let the UPI attempt succeed. Record whether both records are kept, whether a possible duplicate collection is flagged, and time to notice it.
+
+- **Applies to:** Counter Demo (simulator), Paytm (sandbox only, needs merchant access: Untested), Petpooja and Restroworks payment flows (only if authorised).
+
+| Measure | Counter Demo (simulator) | Paytm (sandbox) | Petpooja | Restroworks |
 |---|---|---|---|---|
-| Elapsed time to first receipt | untested | untested | untested | untested |
-| Rows rejected / corrected | untested | untested | untested | untested |
-| Vendor help needed (Y/N, minutes) | untested | untested | untested | untested |
-| Help requests to observer | untested | untested | untested | untested |
-| Costs quoted for setup | untested | untested | untested | untested |
-| Receipt total correct (₹430.50) | untested | untested | untested | untested |
+| Time: create QR / tender | See 'This build' section | Untested | Untested | Untested |
+| Time: confirm | See 'This build' section | Untested | Untested | Untested |
+| Status shown while pending (exact text) | See 'This build' section | Untested | Untested | Untested |
+| Second collection blocked while pending (Y/N) | See 'This build' section | Untested | Untested | Untested |
+| Time to find the pending record | See 'This build' section | Untested | Untested | Untested |
+| Late success flagged as possible duplicate (Y/N, time) | See 'This build' section | Untested | Untested | Untested |
+| False paid states / pending in confirmed totals | See 'This build' section | Untested | Untested | Untested |
 
-### Job 2 — First three-line takeaway order with a size modifier and a note
+### 4.7 First-year cost template
 
-- **Start:** register idle, empty cart, participant told the order verbally (read from a card).
-- **Steps:** 1) Choose takeaway. 2) Add 2 chai. 3) Add cold coffee Regular with "Less ice". 4) Add paneer sandwich with note "Cut in half". 5) Send KOT. 6) Take ₹500 cash and give change.
-- **End:** sale saved and change of ₹69.50 shown.
-- **Run it twice:** touch only, then keyboard only (where supported).
+Same setup for every product: one outlet, one register, one kitchen screen, one 80 mm printer, Mumbai, 12 months. Enter only published figures or written quotes for the same setup.
 
-| Measure | Counter Demo | Petpooja | Restroworks | Gofrugal |
-|---|---|---|---|---|
-| Elapsed time (touch) | untested | untested | untested | untested |
-| Elapsed time (keyboard) | untested | untested | untested | untested |
-| Taps / keystrokes | untested | untested | untested | untested |
-| Errors (caught / uncaught) | untested | untested | untested | untested |
-| Completed unassisted (Y/N) | untested | untested | untested | untested |
-| Help requests | untested | untested | untested | untested |
-| Search method used (name / initials / code / favourite) | untested | untested | untested | untested |
+| Cost line | Counter Demo (pilot) | Petpooja POSS | Restroworks |
+|---|---|---|---|
+| Software plan | Founder to set | Quote needed (plan names only, P8) | Quote needed (R8) |
+| Extra billing terminal | Not offered (single register) | ₹0 per QSR page (P6); plan conditions: quote needed | Quote needed |
+| Kitchen display | Included in demo | Quote needed (add-on, P9) | Quote needed (inclusion not stated, R3) |
+| Onboarding | Founder to set | Quote needed (no fee stated, P11) | Quote needed |
+| Shop server (offline product only) | Not required | Quote needed (spec in P14) | Not stated |
+| Register, kitchen device, printer | Quote needed | Quote needed | Quote needed (hardware reuse offered, R8) |
+| Payment fees | Provider quote needed (Paytm fees not on the fetched page) | Quote needed | Quote needed |
+| Staff training time | Measure in script (a) | Measure in script (a) | Measure in script (a) |
+| **First-year total** | Quote needed | Quote needed | Quote needed |
 
-### Job 3 — Add an item after the first KOT; sold-out item or cancellation
+When a quote arrives, record date, source, plan, inclusions, GST status, contract length and one-time charges.
 
-- **Start:** fixture order sent to kitchen (one KOT exists), not yet paid.
-- **Steps:** 1) Customer adds 1 more chai — send the addition. 2) Mark paneer sandwich sold out, or cancel it with a reason. 3) Check what the kitchen (KDS or printed KOT) shows.
-- **End:** kitchen shows the correct current order and the cashier's bill matches.
+### 4.8 Owner interview guide (five pilot venues)
 
-| Measure | Counter Demo | Petpooja | Restroworks | Gofrugal |
-|---|---|---|---|---|
-| Elapsed time | untested | untested | untested | untested |
-| Mistakes | untested | untested | untested | untested |
-| Duplicate tickets printed/shown | untested | untested | untested | untested |
-| Kitchen can tell what changed (Y/N, how) | untested | untested | untested | untested |
-| Cancellation needs approval/reason (Y/N) | untested | untested | untested | untested |
-| Help requests | untested | untested | untested | untested |
+**Rules:** observe, don't pitch. Ask before notes or photos. Never photograph customers, card machines, UPI QR codes, staff faces or screens with customer data. Anonymise (Venue A to E, roles not names). Leave during a rush if asked.
 
-### Job 4 — Outage, printer failure, unresolved external payment
-
-Three separate checks. Reset to an empty cart between them.
-
-**4a. Internet loss:** start the fixture order online → turn Wi-Fi off with the order open → finish the cash sale → reload the app/page → turn Wi-Fi on → wait for sync. **Start:** Wi-Fi off. **End:** sale visible once in history after reconnection.
-
-**4b. Printer failure:** unplug or power off the printer (or cancel the print dialog) → complete the sale → reconnect → reprint. **Start:** printer off. **End:** correct receipt printed once more, marked duplicate if the product supports it.
-
-**4c. Unresolved external UPI payment:** ring the fixture, choose UPI, do not confirm (simulate the customer leaving it pending). **Start:** UPI selected. **End:** cashier can see the payment is unresolved and where to find it later. Do not use real money; use the product's test/simulated mode or an agreed ₹1 venue procedure only with the owner's permission.
-
-| Measure | Counter Demo | Petpooja | Restroworks | Gofrugal |
-|---|---|---|---|---|
-| 4a Lost bills | untested | untested | untested | untested |
-| 4a Duplicated bills | untested | untested | untested | untested |
-| 4a Recovery time after reconnect | untested | untested | untested | untested |
-| 4a What cashier sees offline (exact text) | untested | untested | untested | untested |
-| 4b Sale saved despite print failure (Y/N) | untested | untested | untested | untested |
-| 4b What cashier sees (exact text) | untested | untested | untested | untested |
-| 4b Reprint marked duplicate (Y/N) | untested | untested | untested | untested |
-| 4c Pending payment shown separately (Y/N) | untested | untested | untested | untested |
-| 4c Where it is found later | untested | untested | untested | untested |
-| 4c Pending value excluded from totals (Y/N) | untested | untested | untested | untested |
-
-### Job 5 — Close a shift
-
-- **Data to create first:** opening float ₹1,000; the fixture paid in cash; a second fixture paid by **simulated** UPI and confirmed against a simulated merchant record; a full refund of the first cash sale; counted cash entered ₹50 short of expected.
-- **Start:** owner/manager given the instruction "close the shift and explain any differences".
-- **End:** shift closed and the owner has explained the variance and named any unresolved payment.
-
-| Measure | Counter Demo | Petpooja | Restroworks | Gofrugal |
-|---|---|---|---|---|
-| Elapsed time | untested | untested | untested | untested |
-| Number of screens/reports opened | untested | untested | untested | untested |
-| Expected vs counted vs variance shown (Y/N) | untested | untested | untested | untested |
-| Refund visible and linked to original (Y/N) | untested | untested | untested | untested |
-| UPI shown by tender (Y/N) | untested | untested | untested | untested |
-| Discrepancies found | untested | untested | untested | untested |
-| Owner accounted for every exception (Y/N) | untested | untested | untested | untested |
-| Export available (format) | untested | untested | untested | untested |
-
-**Reporting rule:** report the median per job; report p90 only with enough runs to make it meaningful. Give each product equal practice time. Small samples guide iteration, not marketing claims.
-
----
-
-## 4. First-year cost model (template)
-
-Same setup for every product: one outlet, one billing register, one kitchen screen, one 80 mm thermal printer, Mumbai, 12 months. Only published figures verified on 5 Dec 2026 may be entered; everything else is "quote needed".
-
-| Cost line | Counter Demo (pilot) | Petpooja POSS | Restroworks | Gofrugal restaurant |
-|---|---|---|---|---|
-| Software plan (12 months) | Pricing experiment — founder to set | Quote needed (plans Core/Growth/Scale, no figures shown) [pp-plans] | Quote needed (quote-only) [rw-plans] | Quote needed (pricing page under maintenance; prices stated as GST-inclusive in India) [gf-plans] |
-| Extra billing terminal | Not offered (single-register scope) | ₹0 per QSR page: "at no additional price" [pp-qsr] (other plan conditions quote needed) | Quote needed | Quote needed ("Additional user" price blank) |
-| KDS / kitchen add-on | Included in demo | Quote needed (listed under add-ons) [pp-plans] | Quote needed (separate Kitchen Suite product) | Quote needed (add-on vs integrated unclear) |
-| Onboarding / implementation | Founder to set | Quote needed (no fee stated) | Quote needed | Quote needed — Basic/Elite: "On-boarding services extra" [gf-plans] |
-| Register laptop / tablet | Quote needed (venue may reuse) | Quote needed | Quote needed (says it can reuse hardware) | Quote needed |
-| Kitchen tablet | Quote needed | Quote needed | Quote needed | Quote needed |
-| Thermal printer | Quote needed | Quote needed | Quote needed | Quote needed |
-| Shop server (offline product only) | Not required | Quote needed (offline POS spec: i5 8th Gen+, 8 GB, 1 TB SSD) [pp-offline] | Quote needed (reviewers mention an IoT box) | Not stated |
-| Support | Founder to set | Quote needed | Quote needed | Quote needed (paid phone support optional) |
-| Hosting | Pilot cost to estimate | Included / quote needed | Included / quote needed | Included / quote needed |
-| Payment fees (UPI/cards) | Outside POS — provider quote needed | Quote needed | Quote needed | Quote needed |
-| Staff training time (hours × wage) | Measure in Job 2 | Measure in Job 2 | Measure in Job 2 | Measure in Job 2 |
-| **First-year total** | Quote needed | Quote needed | Quote needed | Quote needed |
-
-When a quote arrives, record: date, who gave it, plan name, what is included, GST included or not, contract length, and any one-time charges.
-
----
-
-## 5. Owner interview guide (one page, five pilot venues)
-
-**Rules:** observe, don't pitch. Ask permission before notes, photos or recordings. Never photograph customers, card machines, UPI QR codes, staff faces or screens showing customer data. Anonymise notes (Venue A–E, roles not names). Visit at a time the owner chooses; leave during a real rush if asked.
-
-**Opening script (read aloud):**
-> "Thanks for your time. I'm researching how cafés handle billing and the kitchen, so I can build something useful. I'm not selling anything today. Could I watch how an order goes from the counter to the kitchen and ask a few questions for about 15 minutes? I'll take written notes without your name or your staff's names. You can skip any question or stop at any time. Is that okay? May I take photos of the counter setup without people or screens with customer details in them?"
+**Opening (read aloud):** "Thanks for your time. I'm researching how cafés handle billing and the kitchen. I'm not selling anything today. Could I watch an order go from counter to kitchen and ask a few questions for about 15 minutes? I'll take notes without names. You can skip any question or stop at any time."
 
 Record consent: notes Y/N, photos Y/N.
 
-**Questions** (ask them to *show* wherever possible):
-
-1. **Rush hour:** "Can you show me how a typical takeaway order is taken at your busiest time?" Watch: how items are found (search, codes, buttons), how notes are added, how the KOT reaches the kitchen.
-2. **Kitchen:** "How does the kitchen know an item was added or cancelled after the first ticket?" Any mix-ups in the last month?
-3. **Training:** "How long does a new cashier take before billing alone? Who trains them? What do they get wrong first?"
-4. **What goes wrong:** "Tell me about the last time the printer, internet or billing stopped. What did staff do? How long until normal?"
+1. **Rush hour:** "Show me a typical takeaway order at your busiest time." Watch how items are found, notes added and the KOT reaches the kitchen.
+2. **Kitchen:** "How does the kitchen know an item was added or cancelled after the first ticket?"
+3. **Training:** "How long before a new cashier bills alone? What do they get wrong first?"
+4. **Failures:** "Tell me about the last time the printer, internet or billing stopped. How long until normal?"
 5. **Payments:** "How do you check a UPI payment actually arrived? What happens when a customer says they paid but it isn't showing?"
-6. **Voids and refunds:** "Who can cancel or refund a bill? How do you check it later?"
-7. **Who fixes it:** "When something breaks, who do you call? How fast do they respond? Do you pay for that?"
-8. **Shift close:** "Can you show me how you close the day? How do you match cash and UPI? What do you do when cash is short or over?"
-9. **Switching risk:** "If you changed billing software, what would worry you most — menu setup, retraining staff, losing old data, your contract, something else?"
-10. **Costs:** "Roughly what do you pay per year for billing software, add-ons like the kitchen screen, support and hardware? When does your contract renew?" (Accept "prefer not to say".)
-11. **Close:** "If we built a test version, would you be open to trying it in shadow mode alongside your current system? Who else should I talk to?"
-
-**Note-taking template (one per venue):**
+6. **Refunds:** "Who can cancel or refund a bill? How do you check it later?"
+7. **Support:** "When something breaks, who do you call, how fast do they respond, and do you pay for it?"
+8. **Shift close:** "Show me how you close the day and match cash and UPI. What do you do when cash is short?"
+9. **Switching:** "If you changed billing software, what would worry you most?"
+10. **Costs:** "Roughly what do you pay per year for software, add-ons, support and hardware?" (Accept "prefer not to say".)
+11. **Close:** "Would you try a test version in shadow mode alongside your current system?"
 
 | Field | Notes |
 |---|---|
-| Venue code / date / time / duration | Venue A, 2026-12-__, __:__, __ min |
+| Venue code / date / duration | |
 | Consent (notes / photos) | |
 | Type, seats, staff on shift | |
 | Current POS, plan, add-ons (as owner states) | |
-| Hardware seen (register, printer, kitchen screen, network) | |
-| Rush-hour workflow observed (steps, time per order) | |
-| Search method used | |
-| Kitchen communication and change handling | |
+| Hardware seen | |
+| Rush-hour workflow and search method | |
+| Kitchen change handling | |
 | Training time and common errors | |
-| Failures in last month (printer / internet / payment / kitchen / voids) | |
-| Who resolves, response time, cost | |
+| Failures in last month | |
 | Shift close and UPI reconciliation steps | |
 | Switching risks named | |
-| Current yearly costs (if shared) | |
-| Exact quotes worth keeping (no names) | |
-| Willing to shadow-test? (Y/N/maybe) | |
-| Observer's top 3 takeaways | |
+| Willing to shadow-test (Y/N/maybe) | |
+| Top 3 takeaways | |
 
 ---
 
-## 6. Outstanding checks (need an authorised demo, trial or quote)
+## This build: baseline and final
 
-1. Real price quotes from all three for the identical one-outlet, one-register, one-kitchen-screen setup, with GST status, onboarding, support and contract length.
-2. Petpooja: whether current builds search by initials of multiple words or partial words (beyond assigned shortcodes); whether KDS is extra on every plan; how cloud billing behaves offline (KOTs, multi-terminal sync).
-3. Petpooja offline POS: whether a small single-outlet café needs the shop-server product at all, and its cost.
-4. Restroworks: whether KDS and offline mode need extra modules or an IoT box for a single outlet; bill numbering across terminals; what a single-site owner's shift close looks like.
-5. Gofrugal: actual prices once the pricing page is restored; which restaurant edition includes KDS, offline billing (GoBill) and KOT; onboarding charge for Basic/Elite; supported devices.
-6. All three: Jobs 1–5 timed with the same fixture and hardware (all currently untested).
-7. All three: what the cashier sees on printer failure and a pending UPI payment (exact on-screen text).
-8. Restroworks reviews: the earlier "reporting harder to interpret" summary — locate the source or drop it.
+Measured on the production build in headless Chromium (scripted, not a person). Full matrix in [`qa-report.md`](qa-report.md).
+
+| Measure | Baseline (`7c52243`) | Final (audit commit) |
+|---|---|---|
+| QA matrix | 56 PASS, 20 FAIL | 75 PASS, 1 FAIL (Q03.3, intermittent) |
+| First bill, keyboard / touch | 1824 / 2006 ms | 1665 / 1969 ms |
+| Add-item latency p95 | 21.5 ms | 21.3 ms (gate ≤ 150 ms) |
+| UPI pending: check status, failure, expiry, late and duplicate success | not available | handled (Q08.2–Q08.9 PASS, simulator) |
+| Offline note and offline status check | missing | present (Q06.2, Q06.3) |
+| False "saved" after a failed save | yes | fixed: "Needs attention", payment blocked (Q14.1) |
+
+---
+
+## What we can and cannot claim today
+
+**Can say:**
+- What each vendor's public page said on 5 December 2026, citing the row in section 1.
+- That none of the fetched Petpooja or Restroworks pages publishes a price figure (P8, P13, R8).
+- That Paytm's documented status values are `TXN_SUCCESS`, `PENDING`, `TXN_FAILURE` and `NO_RECORD_FOUND`, and that its S2S callback fires only at terminal states (Y4, Y9).
+- What Counter Demo does, once measured values are in "This build: baseline and final", stated as our own results under the recorded conditions.
+
+**Cannot say:**
+- That Counter Demo is faster, easier, more reliable or cheaper than any benchmark. No competitor has been measured under equal conditions.
+- That any competitor lacks a feature. "Not on the fetched page" is not "not in the product".
+- That Counter Demo works with Paytm. There is no integration and no sandbox test.
+- Anything about market share or total cost of ownership.
+
+**Open checks (need authorised access or a written quote):** same-setup quotes from Petpooja and Restroworks; Petpooja search matching beyond shortcodes and whether KDS is extra on every plan; whether a single café needs Petpooja's shop-server product; Restroworks KDS inclusion, offline limits and single-site shift close; Paytm sandbox behaviour for pending, late success and the correct polling schedule; Paytm fees and merchant prerequisites; scripts (a) to (d) on every authorised product.
+
+**Changes from the previous version of this file:** Gofrugal removed (not one of the brief's three benchmarks); third-party review rows removed (not vendor documentation and not re-checked in this pass, sources were Capterra pages for Petpooja and Restroworks); Petpooja billing source changed to the brief's URL; Petpooja plan list now includes Basic; sample menu path corrected to `src/data/sample-menu.csv`; shift fixture replaced with the brief's.
 
 ---
 
 ## Sources
 
-Fetched 5 December 2026 unless stated otherwise.
+All accessed 5 December 2026. All loaded successfully via a page reader; direct downloads were blocked by the network proxy, so wording was checked through a second targeted read of the key pages.
 
+- [pp-billing]: https://www.petpooja.com/poss/restaurant-billing-software
 - [pp-qsr]: https://www.petpooja.com/poss/quick-service-restaurant-software
-- [pp-plans]: https://www.petpooja.com/poss/pricing (also checked https://petpooja.com/pricing — same plan names, no figures)
+- [pp-pricing]: https://www.petpooja.com/poss/pricing
 - [pp-offline]: https://www.petpooja.com/offline-pos
-- [pp-billing]: https://www.petpooja.com/billing
-- [pp-shortcut]: https://blog.petpooja.com/glossary/quick-billing-shortcut/
-- [pp-reviews]: https://www.capterra.com/p/172163/Petpooja-Restaurant-Management-Platform/reviews/
-- [pp-capterra-pricing]: https://www.capterra.com/p/172163/Petpooja-Restaurant-Management-Platform/pricing/
+- [pp-shortcut]: https://blog.petpooja.com/glossary/quick-billing-shortcut/ (not in the brief's list; kept from the previous version and re-checked)
 - [rw-pos]: https://www.restroworks.com/restaurant-pos-system/
-- [rw-plans]: https://www.restroworks.com/pricing/
-- [rw-reviews]: https://www.capterra.com/p/142877/Restroworks/reviews/
-- [gf-pos]: https://www.gofrugal.com/cloud/restaurant-point-of-sale.html
-- [gf-plans]: https://www.gofrugal.com/plans-pricing.html?business=16&type=foodtruck&vertical=28
-- [gf-rest-pricing]: https://www.gofrugal.com/restaurant-cloud-pos-pricing
-- [gf-features]: https://www.gofrugal.com/restaurant-cloud-pos-features
-- [gf-reviews]: https://www.capterra.com/p/71693/GoFrugal-POS-Software/reviews/
+- [rw-pricing]: https://www.restroworks.com/pricing/
+- [paytm-qr]: https://business.paytm.com/dynamic-qr
+- [paytm-dev]: https://www.paytmpayments.com/docs/dynamic-qr-code-payments/
+- [paytm-status]: https://www.paytmpayments.com/docs/api/v3/transaction-status-api
 
+[pp-billing]: https://www.petpooja.com/poss/restaurant-billing-software
 [pp-qsr]: https://www.petpooja.com/poss/quick-service-restaurant-software
-[pp-plans]: https://www.petpooja.com/poss/pricing
+[pp-pricing]: https://www.petpooja.com/poss/pricing
 [pp-offline]: https://www.petpooja.com/offline-pos
-[pp-billing]: https://www.petpooja.com/billing
 [pp-shortcut]: https://blog.petpooja.com/glossary/quick-billing-shortcut/
-[pp-reviews]: https://www.capterra.com/p/172163/Petpooja-Restaurant-Management-Platform/reviews/
-[pp-capterra-pricing]: https://www.capterra.com/p/172163/Petpooja-Restaurant-Management-Platform/pricing/
 [rw-pos]: https://www.restroworks.com/restaurant-pos-system/
-[rw-plans]: https://www.restroworks.com/pricing/
-[rw-reviews]: https://www.capterra.com/p/142877/Restroworks/reviews/
-[gf-pos]: https://www.gofrugal.com/cloud/restaurant-point-of-sale.html
-[gf-plans]: https://www.gofrugal.com/plans-pricing.html?business=16&type=foodtruck&vertical=28
-[gf-rest-pricing]: https://www.gofrugal.com/restaurant-cloud-pos-pricing
-[gf-features]: https://www.gofrugal.com/restaurant-cloud-pos-features
-[gf-reviews]: https://www.capterra.com/p/71693/GoFrugal-POS-Software/reviews/
+[rw-pricing]: https://www.restroworks.com/pricing/
+[paytm-qr]: https://business.paytm.com/dynamic-qr
+[paytm-dev]: https://www.paytmpayments.com/docs/dynamic-qr-code-payments/
+[paytm-status]: https://www.paytmpayments.com/docs/api/v3/transaction-status-api

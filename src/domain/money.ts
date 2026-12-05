@@ -40,7 +40,13 @@ const inrWhole = new Intl.NumberFormat('en-IN', { style: 'currency', currency: '
 
 /** ₹430.50 · ₹1,23,456.00 (Indian digit grouping). */
 export function formatINR(paise: Paise): string {
-  return inr.format(paise / 100);
+  // A real minus sign (U+2212), not a hyphen, so negative amounts read the same everywhere on screen.
+  return paise < 0 ? `\u2212${inr.format(-paise / 100)}` : inr.format(paise / 100);
+}
+
+/** +₹10.00 / −₹10.00 / ₹0.00, for variances and adjustments. */
+export function formatSignedINR(paise: Paise): string {
+  return paise > 0 ? `+${formatINR(paise)}` : formatINR(paise);
 }
 
 /** Menu prices: ₹30 when whole, ₹30.50 otherwise. */

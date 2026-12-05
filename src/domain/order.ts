@@ -45,7 +45,10 @@ export function addLine(order: Order, item: MenuItem, choice: AddChoice, nowIso:
     sentQty: 0,
     addedAt: nowIso,
   };
-  const same = order.lines.find((l) => l.sentQty === 0 && l.qty > 0 && sig(l) === sig(candidate));
+  // Merge only into a line with the same options AND the same prices. If the menu price changed since that line
+  // was added, the new quantity goes on its own line at today's price; the older line keeps the price it was added at.
+  const priceSig = (l: Pick<OrderLine, 'unitPrice' | 'modifiers'>) => `${l.unitPrice}|${l.modifiers.map((m) => `${m.id}:${m.price}`).sort().join(',')}`;
+  const same = order.lines.find((l) => l.sentQty === 0 && l.qty > 0 && sig(l) === sig(candidate) && priceSig(l) === priceSig(candidate));
   const lines = same
     ? order.lines.map((l) => (l === same ? { ...l, qty: Math.min(99, l.qty + qty) } : l))
     : [...order.lines, candidate];
@@ -85,7 +88,11 @@ export function replaceLine(order: Order, lineId: string, item: MenuItem, choice
   if (old.sentQty > 0) throw new Error('This line is already with the kitchen. Reduce it to send a cancellation, then add the item again.');
   const withNew = addLine({ ...order, lines: [] }, item, { ...choice, qty: choice.qty ?? old.qty }, nowIso).lines[0];
   if (!withNew) return order;
+  // Explicit pricing rule for open orders: changing only the note or quantity keeps the price the line was added
+  // at; changing the size or add-ons prices the line at today's menu.
+  const sameOptions = withNew.variantId === old.variantId && withNew.modifiers.map((m) => m.id).sort().join() === old.modifiers.map((m) => m.id).sort().join();
+  const priced = sameOptions ? { ...withNew, unitPrice: old.unitPrice, modifiers: withNew.modifiers.map((m) => ({ ...m, price: old.modifiers.find((o) => o.id === m.id)?.price ?? m.price })) } : withNew;
   const lines = order.lines.slice();
-  lines[idx] = { ...withNew, id: old.id, addedAt: old.addedAt };
+  lines[idx] = { ...priced, id: old.id, addedAt: old.addedAt };
   return { ...order, lines, updatedAt: nowIso };
 }

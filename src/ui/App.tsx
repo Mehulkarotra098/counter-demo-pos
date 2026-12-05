@@ -117,7 +117,9 @@ function WorkspaceHeader({ route }: { route: Route }) {
         <span className={`opt3 ${status.online ? '' : 'warn'}`} title="Browser connection hint. The demo saves everything on this device either way.">
           <Icon name={status.online ? 'online' : 'offline'} size={16} />{status.online ? 'Online' : 'Offline'}
         </span>
-        <span className="opt opt2" title="Every order, sale and shift is saved in this browser profile as soon as it happens."><Icon name="device" size={16} />Saved on this device</span>
+        {status.storageError
+          ? <span className="bad" role="status" data-testid="storage-status" title={status.storageError}><Icon name="alert" size={16} />Needs attention: not saving</span>
+          : <span className="opt opt2" title="Every order, sale and shift is saved in this browser profile as soon as it happens." data-testid="storage-status"><Icon name="device" size={16} />Saved on this device</span>}
         {status.swState === 'ready'
           ? <span className="ok opt2" title="The app is cached and opens without internet."><Icon name="check" size={16} />Offline-ready</span>
           : status.swState === 'installing' ? <span className="opt opt2">Caching for offline…</span> : null}

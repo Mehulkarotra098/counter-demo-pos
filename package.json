@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Counter Demo: an original point-of-sale demo for Indian caf\u00e9s and quick-service restaurants (synthetic data only).",
+  "description": "Counter Demo: an original point-of-sale demo for Indian cafés and quick-service restaurants (synthetic data only).",
   "engines": {
     "node": ">=20"
   },
@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@fontsource/instrument-sans": "5.1.0",
+    "@fontsource/noto-sans-devanagari": "^5.1.0",
     "dexie": "4.0.10",
     "dexie-react-hooks": "1.1.7",
     "react": "18.3.1",

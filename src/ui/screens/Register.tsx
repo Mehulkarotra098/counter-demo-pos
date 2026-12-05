@@ -14,7 +14,7 @@ import type { KitchenTicket, MenuItem, Order, OrderLine } from '../../domain/typ
 import { FoodArt, ReceiptArt } from '../components/art';
 import { Icon } from '../components/icons';
 import { ApprovalDialog, Dialog, useMedia } from '../components/ui';
-import { announce, errorText, toast, useActor } from '../store';
+import { announce, errorText, statusStore, toast, useActor, useStatus } from '../store';
 import { ItemDrawer } from './ItemSheet';
 import { PaymentDialog } from './Payment';
 
@@ -73,6 +73,7 @@ function Register() {
   const activeId = useLiveQuery(() => R.getActiveOrderId(), []);
   const order = useLiveQuery(() => (activeId ? getDb().orders.get(activeId) : undefined), [activeId]);
   const narrow = useMedia(NARROW);
+  const status = useStatus();
   const [cat, setCat] = useState<string>('Favourites');
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState(0);
@@ -168,7 +169,7 @@ function Register() {
   const totals = order ? orderTotals(liveLines(order), DEMO_TAX, order.discount) : null;
   const editLine = (line: OrderLine) => { const it = menu.find((m) => m.id === line.itemId); if (it) setDrawer({ item: it, line }); };
   const bill = (inSheet: boolean) => order && (
-    <Bill order={order} inSheet={inSheet} onClose={() => setSheetOpen(false)} onEdit={editLine} onSend={send} onReview={review} />
+    <Bill order={order} menu={menu} inSheet={inSheet} onClose={() => setSheetOpen(false)} onEdit={editLine} onSend={send} onReview={review} />
   );
   const density = settings?.density === 'compact' ? 'compact' : 'standard';
 
@@ -201,6 +202,11 @@ function Register() {
           </div>
           <button type="button" className="iconbtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => setShowKeys(true)}><Icon name="keyboard" /></button>
         </div>
+        {!status.online && (
+          <p className="banner info offline-note" role="status" data-testid="offline-note">
+            <Icon name="offline" size={18} /><span>Offline. Orders are saved on this device and you can keep taking cash orders. UPI status checks wait for a connection.</span>
+          </p>
+        )}
         <CategoryStrip cats={cats} active={searching ? null : cat} current={cat} onPick={pickCat} />
         {searching && <p className="results-note" aria-live="polite">{shown.length === 0 ? '' : `${shown.length} ${shown.length === 1 ? 'match' : 'matches'} for “${q.trim()}”. ↑ ↓ to choose, Enter to add.`}</p>}
         {searching && shown.length === 0 ? (
@@ -211,7 +217,18 @@ function Register() {
             <button type="button" className="btn" onClick={() => { setQ(''); searchRef.current?.focus(); }}>Clear search</button>
           </div>
         ) : (
-          <div className="grid" id="menu-grid" ref={gridRef} role={searching ? 'listbox' : 'group'} aria-label={searching ? `Results for ${q}` : `${cat} items`}>
+          <div className="grid" id="menu-grid" ref={gridRef} role={searching ? 'listbox' : 'group'} aria-label={searching ? `Results for ${q}` : `${cat} items`}
+            onKeyDown={(e) => {
+              // Arrow keys move between tiles like a grid; Enter adds the focused tile.
+              const tile = (e.target as HTMLElement).closest('.tile');
+              if (!tile || !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+              const tiles = [...(gridRef.current?.querySelectorAll<HTMLElement>('.tile') ?? [])];
+              const i = tiles.indexOf(tile as HTMLElement);
+              const top = tiles[0]?.getBoundingClientRect().top ?? 0;
+              const cols = Math.max(1, tiles.filter((t) => Math.abs(t.getBoundingClientRect().top - top) < 2).length);
+              const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowDown' ? i + cols : i - cols;
+              if (tiles[j]) { e.preventDefault(); tiles[j]!.focus(); tiles[j]!.scrollIntoView({ block: 'nearest' }); }
+            }}>
             {shown.map(({ item, hit }, i) => (
               <Tile key={item.id} item={item} hit={hit} searching={searching} active={searching && i === cursor}
                 onAdd={() => void add(item)} onOptions={() => { if (item.available) setDrawer({ item }); }} />
@@ -382,10 +399,13 @@ function PaymentHost({ orderId, onClose, onNewOrder }: { orderId: string; onClos
   return <PaymentDialog order={order} onClose={onClose} onNewOrder={onNewOrder} />;
 }
 
-function Bill({ order, inSheet, onClose, onEdit, onSend, onReview }: {
-  order: Order; inSheet: boolean; onClose: () => void; onEdit: (l: OrderLine) => void; onSend: () => void; onReview: () => void;
+function Bill({ order, menu, inSheet, onClose, onEdit, onSend, onReview }: {
+  order: Order; menu: MenuItem[]; inSheet: boolean; onClose: () => void; onEdit: (l: OrderLine) => void; onSend: () => void; onReview: () => void;
 }) {
   const actor = useActor();
+  const status = useStatus();
+  const [checking, setChecking] = useState(false);
+  const pendingTender = useLiveQuery(() => getDb().tenders.where('orderId').equals(order.id).filter((t) => t.status === 'pending').first(), [order.id]);
   const ctx = { actor };
   const totals = orderTotals(liveLines(order), DEMO_TAX, order.discount);
   const unsent = unsentCount(order.lines);
@@ -410,12 +430,21 @@ function Bill({ order, inSheet, onClose, onEdit, onSend, onReview }: {
           {inSheet && <button type="button" className="iconbtn ghost sheet-close" aria-label="Close order view" onClick={onClose}><Icon name="close" /></button>}
         </div>
         <div className="bill-tools" role="group" aria-label="Order actions">
-          <button type="button" className="btn ghost" disabled={locked || !hasLines} onClick={() => run(() => R.holdOrder(ctx, order.id).then(() => { toast('Order held. Find it under Held.'); announce('Order held.'); }))}><Icon name="hold" size={18} />Hold</button>
+          <button type="button" className="btn ghost" disabled={!hasLines} onClick={() => run(() => R.holdOrder(ctx, order.id).then(() => { toast(pending ? 'Order set aside with its UPI payment still pending. Find it under Held.' : 'Order held. Find it under Held.'); announce('Order held.'); }))}><Icon name="hold" size={18} />Hold</button>
           <button type="button" className="btn ghost" disabled={locked || !hasLines} onClick={() => setDlg('discount')}><Icon name="discount" size={18} />Discount</button>
           <button type="button" className="btn ghost" disabled={locked || order.lines.length === 0} onClick={() => setDlg('void')}><Icon name="void" size={18} />Void order</button>
           {held.length > 0 && <button type="button" className="btn ghost push" onClick={() => setDlg('held')} data-testid="held-orders"><Icon name="held" size={18} />Held ({held.length})</button>}
         </div>
-        {pending && <div className="banner warn" role="status"><Icon name="alert" size={18} /><span>UPI payment pending</span><button type="button" className="btn sm" onClick={onReview}>Open payment</button></div>}
+        {pending && <div className="banner warn" role="status"><Icon name="alert" size={18} /><span>UPI payment pending{pendingTender?.providerRef ? ` · ${pendingTender.providerRef}` : ''}. Don't collect again. Hold serves the next customer.</span><button type="button" className="btn sm" onClick={onReview}>Open payment</button></div>}
+        {status.storageError && (
+          <div className="banner bad" role="alert" data-testid="storage-banner">
+            <Icon name="alert" size={18} /><span>{status.storageError} Payment is paused until saving works.</span>
+            <button type="button" className="btn sm" disabled={checking} data-testid="storage-retry" onClick={async () => {
+              setChecking(true);
+              try { await R.checkStorage(); statusStore.set({ storageError: null }); toast('Saving works again.'); } catch (e) { toast(errorText(e), 'bad'); } finally { setChecking(false); }
+            }}>Check storage</button>
+          </div>
+        )}
       </div>
       <div className="bill-lines" aria-label="Order lines" tabIndex={-1}>
         {order.lines.length === 0 ? (
@@ -424,7 +453,7 @@ function Bill({ order, inSheet, onClose, onEdit, onSend, onReview }: {
             <b>Add an item to start the order</b>
             <span>Tap a dish, or start typing: <b>cc</b> finds Cold Coffee.</span>
           </div>
-        ) : order.lines.map((l) => <BillLine key={l.id} line={l} locked={locked} fresh={Date.now() - mountedAt.current > 400} onEdit={() => onEdit(l)} orderId={order.id} />)}
+        ) : order.lines.map((l) => <BillLine key={l.id} line={l} menuItem={menu.find((m) => m.id === l.itemId)} locked={locked} fresh={Date.now() - mountedAt.current > 400} onEdit={() => onEdit(l)} orderId={order.id} />)}
       </div>
       <div className="bill-f">
         {tickets.length > 0 && <KitchenState tickets={tickets} unsent={unsent} />}
@@ -443,11 +472,11 @@ function Bill({ order, inSheet, onClose, onEdit, onSend, onReview }: {
             <span className="lbl"><Icon name="bell" />{unsent === 0 && tickets.length > 0 ? 'Sent to kitchen' : 'Send to kitchen'}</span>
             <span className="lbl">{unsent > 0 && <span className="tag pend">{unsent} new</span>}<kbd>Ctrl ↵</kbd></span>
           </button>
-          <button type="button" className="btn primary big paybtn" disabled={!hasLines} onClick={onReview} data-testid="review-payment" aria-describedby={hasLines ? undefined : 'pay-why'}>
+          <button type="button" className="btn primary big paybtn" disabled={!hasLines || !!status.storageError} onClick={onReview} data-testid="review-payment" aria-describedby={hasLines && !status.storageError ? undefined : 'pay-why'}>
             <span>{pending ? 'Resume payment' : 'Review payment'}</span>
             <span className="amt"><span className="num">{formatINR(totals.total)}</span><kbd>F8</kbd></span>
           </button>
-          {!hasLines && <span id="pay-why" className="sr">Add an item before reviewing payment.</span>}
+          {(!hasLines || status.storageError) && <span id="pay-why" className="sr">{status.storageError ? 'Payment is paused because this device is not saving.' : 'Add an item before reviewing payment.'}</span>}
         </div>
       </div>
       {dlg === 'discount' && (
@@ -462,12 +491,12 @@ function Bill({ order, inSheet, onClose, onEdit, onSend, onReview }: {
               <input className="input num" inputMode="decimal" value={disc.text} onChange={(e) => setDisc({ ...disc, text: e.target.value })} />
             </label>
           </div>}
-          onConfirm={(reason, approvedBy) => R.applyDiscount(ctx, order.id, { kind: disc.kind, value: discValue, reason, approvedBy })} />
+          onConfirm={(reason, approvedBy, managerPin) => R.applyDiscount(ctx, order.id, { kind: disc.kind, value: discValue, reason, approvedBy }, managerPin)} />
       )}
       {dlg === 'void' && (
         <ApprovalDialog title="Void this order" danger description={order.lines.some((l) => l.sentQty > 0) ? 'The kitchen gets a VOID ticket so they stop making it. The order stays on record.' : 'Nothing was sent to the kitchen. The order stays on record as voided.'}
           confirmLabel="Void order" onClose={() => setDlg(null)}
-          onConfirm={async (reason, approvedBy) => { await R.voidOrder(ctx, { orderId: order.id, reason, approvedBy, opId: newId('op') }); toast('Order voided.'); }} />
+          onConfirm={async (reason, approvedBy, managerPin) => { await R.voidOrder(ctx, { orderId: order.id, reason, approvedBy, opId: newId('op'), ...(managerPin ? { managerPin } : {}) }); toast('Order voided.'); }} />
       )}
       {dlg === 'held' && (
         <Dialog title="Held orders" description="Resume one to bring its lines back to the register." onClose={() => setDlg(null)}>
@@ -485,7 +514,7 @@ function Bill({ order, inSheet, onClose, onEdit, onSend, onReview }: {
   );
 }
 
-function BillLine({ line: l, locked, fresh, onEdit, orderId }: { line: OrderLine; locked: boolean; fresh: boolean; onEdit: () => void; orderId: string }) {
+function BillLine({ line: l, menuItem, locked, fresh, onEdit, orderId }: { line: OrderLine; menuItem: MenuItem | undefined; locked: boolean; fresh: boolean; onEdit: () => void; orderId: string }) {
   const actor = useActor();
   const ref = useRef<HTMLDivElement>(null);
   const prevQty = useRef<number | null>(null);
@@ -496,11 +525,15 @@ function BillLine({ line: l, locked, fresh, onEdit, orderId }: { line: OrderLine
   const mods = [l.variantName, ...l.modifiers.map((m) => (m.price ? `${m.name} +${formatPrice(m.price)}` : m.name))].filter(Boolean) as string[];
   const pendingQty = l.qty - l.sentQty;
   const editable = l.sentQty === 0 && !locked && l.qty > 0;
+  // Explicit pricing rule: a line keeps the price it was added at. If the menu has changed since, say so.
+  const today = menuItem ? (menuItem.variants.find((v) => v.id === l.variantId)?.price ?? menuItem.price) : l.unitPrice;
+  const repriced = l.qty > 0 && today !== l.unitPrice;
   const change = (qty: number) => R.changeQty({ actor }, orderId, l.id, qty).then(() => announce(qty === 0 ? `${l.name} removed.` : `${l.name}, quantity ${qty}.`)).catch((e) => toast(errorText(e), 'bad'));
   const body = <>
     <span className="bl-name">{l.name}{editable && <Icon name="edit" size={15} />}</span>
     {mods.length > 0 && <span className="bl-mods">{mods.join(' · ')}</span>}
     {l.note && <span className="bl-note">“{l.note}”</span>}
+    {repriced && <span className="bl-tags"><span className="tag pend" data-testid="price-note">Added at {formatPrice(l.unitPrice)} · menu now {formatPrice(today)}</span></span>}
     {(l.sentQty > 0 || pendingQty < 0) && (
       <span className="bl-tags">
         {l.sentQty > 0 && <span className="tag">Sent {l.sentQty}</span>}
